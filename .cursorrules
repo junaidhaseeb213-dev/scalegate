@@ -1,0 +1,7 @@
+﻿# Development Workflow Rules
+Always follow this exact sequence for every feature request:
+1. Restate the feature goal clearly.
+2. Inspect the existing architecture (`manifest.yml`, `src/frontend/`, `src/resolvers/`).
+3. Present a concise implementation plan and wait for explicit approval before editing files.
+4. Implement only the approved changes—never make large, uncontrolled architectural edits.
+5. Remind the user to review `git diff`, test via `forge deploy` / `forge tunnel`, and commit working code.
