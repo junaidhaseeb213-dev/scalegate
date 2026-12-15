@@ -6,7 +6,7 @@
   "private": true,
   "scripts": {
     "lint": "eslint src/**/*",
-    "test": "node --test tests/structural-validation/schemaIntegrity.test.js tests/unit-consistency/unitAndDimensional.test.js tests/scenario-integrity/scenariosAndRules.test.js tests/engine/s2Foundation.test.js tests/engine/unitsAndBasis.test.js tests/engine/mechanical.test.js tests/engine/oxygen.test.js tests/engine/performance.test.js"
+    "test": "node --test tests/structural-validation/schemaIntegrity.test.js tests/unit-consistency/unitAndDimensional.test.js tests/scenario-integrity/scenariosAndRules.test.js tests/engine/s2Foundation.test.js tests/engine/unitsAndBasis.test.js tests/engine/mechanical.test.js tests/engine/oxygen.test.js tests/engine/performance.test.js tests/engine/thermal.test.js"
   },
   "devDependencies": {
     "eslint": "^8.56.0",

@@ -2,7 +2,7 @@
 // MECH-01 and MECH-02 evaluate in mechanical.js.
 // OXY-01, OXY-02, and OXY-03 evaluate in oxygen.js.
 // BIO-01, BIO-02, and BIO-03 evaluate in performance.js.
-// Heat removal stays deferred.
+// THERM-01 evaluates in thermal.js.
 
 import { evaluateImpellerTipSpeed, evaluateSpecificPowerInput } from './mechanical.js';
 import {
@@ -15,6 +15,7 @@ import {
   evaluateOxygenTransferRate,
   evaluateOxygenUptakeRate
 } from './oxygen.js';
+import { evaluateHeatRemovalComparison } from './thermal.js';
 
 export const ENGINE_SCHEMA_VERSION = '2.0.0';
 export const FORMULA_VERSION = '2.0.0';
@@ -115,8 +116,8 @@ export const FORMULAS = [
     formulaVersion: FORMULA_VERSION,
     canonicalUnit: 'W',
     adoption: 'adopted',
-    evaluation: 'deferred',
-    requiredInputKeys: ['generation_power', 'removal_power'],
+    evaluation: 'implemented',
+    requiredInputKeys: ['overall_heat_transfer_coefficient', 'heat_transfer_area', 'delta_T_lm'],
     estimateInputKeys: [],
     dependsOnFormulaIds: []
   }
@@ -241,7 +242,7 @@ function buildResult(entry, contextId, status, diagnosticCodes, inputs) {
  * Inspect one formula request.
  * Missing required keys produce missing_inputs.
  * Non-finite or negative supplied magnitudes produce invalid_inputs.
- * Mechanical, oxygen, and biological formulas delegate to their evaluators.
+ * Mechanical, oxygen, biological, and thermal formulas delegate to their evaluators.
  * dissolved_oxygen_balance is OXY-03 and is not one of the nine S1 calculation ids.
  * A complete request for any other adopted formula still returns not_applicable.
  * An unknown id, and the unadopted kLa formula, return not_applicable.
@@ -288,6 +289,12 @@ export function inspectFormula(formulaId, inputs = {}, contextId = 'unscoped') {
   }
   if (entry.formulaId === 'batch_variability') {
     return evaluateBatchVariability(source, contextId).result;
+  }
+  if (entry.formulaId === 'heat_removal_comparison') {
+    const thermal = evaluateHeatRemovalComparison(source, contextId);
+    const modelRequested = ['overall_heat_transfer_coefficient', 'heat_transfer_area', 'delta_T_lm', 'delta_T_1', 'delta_T_2']
+      .some((key) => source[key] !== undefined && source[key] !== null);
+    return modelRequested ? thermal.modelDuty : thermal.thermalDifference;
   }
 
   const missing = entry.requiredInputKeys.filter((key) => isMissing(source[key]));

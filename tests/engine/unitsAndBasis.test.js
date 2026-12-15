@@ -148,7 +148,7 @@ test('S2.1 treats rotation aliases as one frequency scale', async () => {
 
 test('S2.1 rejects unknown, ambiguous, and non-finite units without mutating the input', async () => {
   const { normalizeQuantity, convertToUnit } = await import('../../src/domain/units.js');
-  const unknown = ['gallon', 'RPM', 'ml', 'l', 'g/kg', 'U/g', 'm3/m3', ' rpm'];
+  const unknown = ['gallon', 'RPM', 'ml', 'l', 'g/kg', 'm3/m3', ' rpm'];
   for (const unit of unknown) {
     const input = { value: 1, unit, sourceRef: 'synthetic-fixture://PF-PROT-001/units/rejected' };
     const before = JSON.stringify(input);

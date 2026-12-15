@@ -133,7 +133,11 @@ test('S2.0 registry lists nine formulas and leaves non-mechanical formulas defer
       'specific_power_input',
       'impeller_tip_speed',
       'oxygen_transfer_rate',
-      'oxygen_uptake_rate'
+      'oxygen_uptake_rate',
+      'volumetric_productivity',
+      'fermentation_yield',
+      'batch_variability',
+      'heat_removal_comparison'
     ]);
     assert.equal(formula.evaluation, implemented.has(formula.formulaId) ? 'implemented' : 'deferred');
   }
