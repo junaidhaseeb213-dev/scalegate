@@ -58,10 +58,10 @@ Scenario A’s scope is Mixing and power, Oxygen transfer, Heat removal, and Act
 | --- | --- |
 | DATA-001 | Domain ids are unique. Oracle ids are unique. The two sets do not overlap. |
 | DATA-002 | Working volume ≤ total volume, both in m³ and greater than zero. Nominal litres match nominal m³ × 1000 within `1e-9`. Stored rpm matches rps × 60. |
-| DATA-003 | Every number in a domain file is finite and greater than zero. |
-| DATA-004 | `valueKind: "absent"` uses JSON null and `qualityStatus: "absent_not_zero"`. Numeric 0 is allowed only as `measured_zero`. This fixture has no zero magnitudes. Unknown clocks are null. |
+| DATA-003 | Every number in a domain file is finite (`Number.isFinite`). A numeric zero is legal only when `valueKind` and `qualityStatus` are both `measured_zero`. `NaN`, `Infinity`, and negative magnitudes on non-signed quantities are rejected. This fixture has no zero magnitudes. |
+| DATA-004 | `value: null` requires `valueKind: "absent"` and `qualityStatus: "absent_not_zero"`. `value: 0` requires `valueKind` and `qualityStatus` both `measured_zero`, and does not use `synthetic_unvalidated`. Unknown clocks are null. |
 | DATA-005 | Every quantity has `dataClass`, `sourceRef` under `synthetic-fixture://PF-PROT-001/`, `qualityStatus`, `valueKind`, `unit`, and `basis`. Every measurement has an evidence record whose `subjectId` is the measurement id. |
-| DATA-006 | `expected-findings.json` is `testOnly` and isolated. Domain files do not contain readiness labels, `"testOnly"`, or `ORACLE-` ids. |
+| DATA-006 | `expected-findings.json` is `testOnly` and isolated. Domain objects, including collection roots and `manufacturing-target.json`, do not carry `expectedReadiness`, `expectedEvidenceGaps`, `expectedCalculationExecution`, or `testOnly`, and do not carry ids or string values prefixed with `ORACLE-`, `INSUFFICIENT_EVIDENCE`, `CONDITIONAL`, or `READY_FOR_ENGINEERING_REVIEW`. |
 | DATA-007 | Every object with an id has `schemaVersion` `s1.0.0`, `dataClass` `synthetic_demo`, `validatedIndustrialBenchmark` false, and `supportsProcessAuthority` false. |
 | DATA-008 | Primary assay unit is `U/mL`. Conversion factors are null. Product mass value is null. Substrate `g/L` stays on `substrate_mass_concentration`. Performance `resultUnit` follows the calculation register. |
 | DATA-009 | Each criterion has source, rationale, unit, applicability, null threshold, `universalThreshold` false, and unapproved synthetic metadata. Nine calculation criteria and two evidence watches are present. |
@@ -79,4 +79,4 @@ Scenario A’s scope is Mixing and power, Oxygen transfer, Heat removal, and Act
 - `READY_FOR_ENGINEERING_REVIEW` has no process authority.
 - Expected findings are test oracles. Deleting `expected-findings.json` from the domain story is required; the tests fail if oracle tokens leak into evidence files.
 - Forge storage, scopes, and runtime behaviour are unchanged. JSON null is valid in these files and is a known mismatch for a future Key-Value Store mapping.
-- `package.json` requests pre-release Forge UI packages that the lockfile does not resolve. This stage did not run `npm install` and did not edit the lockfile.
+- `package.json` version `1.1.53`, `@forge/bridge` `7.3.0`, and `@forge/react` `12.5.0` match `package-lock.json`. No `npm install` was run for that alignment.

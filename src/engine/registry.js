@@ -1,0 +1,276 @@
+// S2.0 formula registry.
+// Entries name the nine S1 formulas, their contract units, and the input keys
+// a later evaluator will require. This module does not convert units and does
+// not compute a numeric result. value stays null.
+
+export const ENGINE_SCHEMA_VERSION = '2.0.0';
+export const FORMULA_VERSION = '2.0.0';
+
+const DEFERRED_LIMITATION = 'S2.0 registers this formula and does not evaluate it. Unit normalization is deferred.';
+
+export const FORMULAS = [
+  {
+    formulaId: 'specific_power_input',
+    formulaVersion: FORMULA_VERSION,
+    canonicalUnit: 'W/m3',
+    adoption: 'adopted',
+    evaluation: 'deferred',
+    requiredInputKeys: ['impeller_power', 'working_volume'],
+    // The ungassed estimate is a different path. It is not selected here.
+    estimateInputKeys: ['power_number', 'fluid_density', 'rotational_speed', 'impeller_diameter'],
+    dependsOnFormulaIds: []
+  },
+  {
+    formulaId: 'impeller_tip_speed',
+    formulaVersion: FORMULA_VERSION,
+    canonicalUnit: 'm/s',
+    adoption: 'adopted',
+    evaluation: 'deferred',
+    // rotational_speed is 1/s. This stub does not convert 1/min.
+    requiredInputKeys: ['rotational_speed', 'impeller_diameter'],
+    estimateInputKeys: [],
+    dependsOnFormulaIds: []
+  },
+  {
+    formulaId: 'volumetric_mass_transfer_coefficient',
+    formulaVersion: FORMULA_VERSION,
+    canonicalUnit: '1/s',
+    adoption: 'not_adopted',
+    evaluation: 'deferred',
+    requiredInputKeys: [],
+    estimateInputKeys: [],
+    dependsOnFormulaIds: []
+  },
+  {
+    formulaId: 'oxygen_transfer_rate',
+    formulaVersion: FORMULA_VERSION,
+    canonicalUnit: 'mol/m3/s',
+    adoption: 'adopted',
+    evaluation: 'deferred',
+    requiredInputKeys: [
+      'volumetric_mass_transfer_coefficient',
+      'oxygen_saturation_concentration',
+      'dissolved_oxygen_concentration'
+    ],
+    estimateInputKeys: [],
+    // A declared kLa is an input key, not a result copied from another formula.
+    dependsOnFormulaIds: []
+  },
+  {
+    formulaId: 'oxygen_uptake_rate',
+    formulaVersion: FORMULA_VERSION,
+    canonicalUnit: 'mol/m3/s',
+    adoption: 'adopted',
+    evaluation: 'deferred',
+    requiredInputKeys: [
+      'inlet_gas_flow',
+      'outlet_gas_flow',
+      'inlet_oxygen_concentration',
+      'outlet_oxygen_concentration',
+      'liquid_volume'
+    ],
+    estimateInputKeys: [],
+    dependsOnFormulaIds: []
+  },
+  {
+    formulaId: 'volumetric_productivity',
+    formulaVersion: FORMULA_VERSION,
+    canonicalUnit: 'U/mL/h',
+    adoption: 'adopted',
+    evaluation: 'deferred',
+    requiredInputKeys: ['activity_formed', 'volume', 'time_window'],
+    estimateInputKeys: [],
+    dependsOnFormulaIds: []
+  },
+  {
+    formulaId: 'fermentation_yield',
+    formulaVersion: FORMULA_VERSION,
+    canonicalUnit: 'U/g',
+    adoption: 'adopted',
+    evaluation: 'deferred',
+    requiredInputKeys: ['activity_formed', 'substrate_consumed'],
+    estimateInputKeys: [],
+    dependsOnFormulaIds: []
+  },
+  {
+    formulaId: 'batch_variability',
+    formulaVersion: FORMULA_VERSION,
+    canonicalUnit: '1',
+    adoption: 'adopted',
+    evaluation: 'deferred',
+    requiredInputKeys: ['population_id', 'statistic_id', 'values'],
+    estimateInputKeys: [],
+    dependsOnFormulaIds: []
+  },
+  {
+    formulaId: 'heat_removal_comparison',
+    formulaVersion: FORMULA_VERSION,
+    canonicalUnit: 'W',
+    adoption: 'adopted',
+    evaluation: 'deferred',
+    requiredInputKeys: ['generation_power', 'removal_power'],
+    estimateInputKeys: [],
+    dependsOnFormulaIds: []
+  }
+];
+
+const BY_ID = new Map(FORMULAS.map((entry) => [entry.formulaId, entry]));
+
+export function listFormulas() {
+  return FORMULAS.map((entry) => structuredClone(entry));
+}
+
+export function getFormula(formulaId) {
+  const entry = BY_ID.get(formulaId);
+  return entry ? structuredClone(entry) : null;
+}
+
+function fingerprintInputs(inputs) {
+  const source = inputs && typeof inputs === 'object' ? inputs : {};
+  const body = Object.keys(source).sort().map((key) => {
+    const raw = source[key];
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      return {
+        key,
+        value: finiteOrToken(raw.value),
+        unit: raw.unit ?? null
+      };
+    }
+    return { key, value: finiteOrToken(raw), unit: null };
+  });
+  return JSON.stringify(body);
+}
+
+function finiteOrToken(value) {
+  if (typeof value === 'number' && !Number.isFinite(value)) {
+    if (Number.isNaN(value)) {
+      return 'NaN';
+    }
+    return value > 0 ? 'Infinity' : '-Infinity';
+  }
+  if (value === undefined) {
+    return null;
+  }
+  return value;
+}
+
+function toInputRecord(key, raw) {
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    return {
+      key,
+      value: typeof raw.value === 'number' && Number.isFinite(raw.value) ? raw.value : null,
+      unit: typeof raw.unit === 'string' ? raw.unit : null,
+      sourceRef: typeof raw.sourceRef === 'string' ? raw.sourceRef : null,
+      basis: typeof raw.basis === 'string' ? raw.basis : null
+    };
+  }
+  return {
+    key,
+    value: typeof raw === 'number' && Number.isFinite(raw) ? raw : null,
+    unit: null,
+    sourceRef: null,
+    basis: null
+  };
+}
+
+function readRawValue(raw) {
+  if (raw && typeof raw === 'object' && !Array.isArray(raw) && Object.prototype.hasOwnProperty.call(raw, 'value')) {
+    return raw.value;
+  }
+  return raw;
+}
+
+function isMissing(raw) {
+  if (raw === undefined || raw === null) {
+    return true;
+  }
+  if (typeof raw === 'object' && !Array.isArray(raw)) {
+    return raw.value === undefined || raw.value === null;
+  }
+  return false;
+}
+
+function isInvalidMagnitude(raw) {
+  const value = readRawValue(raw);
+  // Identifiers such as population_id are strings. Only numeric magnitudes are checked.
+  if (Array.isArray(value)) {
+    return value.some((item) => typeof item !== 'number' || !Number.isFinite(item) || item < 0);
+  }
+  if (typeof value !== 'number') {
+    return false;
+  }
+  return !Number.isFinite(value) || value < 0;
+}
+
+function buildResult(entry, contextId, status, diagnosticCodes, inputs) {
+  const source = inputs && typeof inputs === 'object' ? inputs : {};
+  const original = Object.keys(source).sort().map((key) => toInputRecord(key, source[key]));
+  const sourceRefs = original.map((item) => item.sourceRef).filter((item) => typeof item === 'string');
+  return {
+    schemaVersion: ENGINE_SCHEMA_VERSION,
+    resultId: `s2-0-${entry ? entry.formulaId : 'unknown'}-${contextId}`,
+    formulaId: entry ? entry.formulaId : 'specific_power_input',
+    formulaVersion: FORMULA_VERSION,
+    contextId,
+    status,
+    value: null,
+    canonicalUnit: entry ? entry.canonicalUnit : null,
+    inputs: {
+      original,
+      normalized: []
+    },
+    sourceRefs,
+    assumptions: [],
+    limitations: [DEFERRED_LIMITATION],
+    uncertainty: null,
+    diagnosticCodes,
+    inputFingerprint: fingerprintInputs(source),
+    dataClass: 'synthetic_demo'
+  };
+}
+
+/**
+ * Inspect one formula request.
+ * Missing required keys produce missing_inputs.
+ * Non-finite or negative supplied magnitudes produce invalid_inputs.
+ * A complete request still returns not_applicable because evaluation is deferred.
+ * An unknown id, and the unadopted kLa formula, return not_applicable.
+ * The inputs object is not modified.
+ */
+export function inspectFormula(formulaId, inputs = {}, contextId = 'unscoped') {
+  const source = inputs && typeof inputs === 'object' ? inputs : {};
+  const entry = BY_ID.get(formulaId);
+  if (!entry) {
+    return {
+      ...buildResult(null, contextId, 'not_applicable', ['UNKNOWN_FORMULA'], source),
+      formulaId: String(formulaId),
+      resultId: `s2-0-unknown-${contextId}`,
+      canonicalUnit: null
+    };
+  }
+  if (entry.adoption === 'not_adopted') {
+    return buildResult(entry, contextId, 'not_applicable', ['FORMULA_NOT_ADOPTED'], source);
+  }
+
+  const missing = entry.requiredInputKeys.filter((key) => isMissing(source[key]));
+  const invalid = entry.requiredInputKeys.filter((key) => !isMissing(source[key]) && isInvalidMagnitude(source[key]));
+  if (invalid.length > 0) {
+    return buildResult(
+      entry,
+      contextId,
+      'invalid_inputs',
+      invalid.map((key) => `INVALID_INPUT:${key}`),
+      source
+    );
+  }
+  if (missing.length > 0) {
+    return buildResult(
+      entry,
+      contextId,
+      'missing_inputs',
+      missing.map((key) => `MISSING_INPUT:${key}`),
+      source
+    );
+  }
+  return buildResult(entry, contextId, 'not_applicable', ['FORMULA_EVALUATION_DEFERRED'], source);
+}

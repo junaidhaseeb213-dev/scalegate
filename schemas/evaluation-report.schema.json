@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.scalegate.local/s2/evaluation-report.schema.json",
+  "$comment": "S2.0 report. Each result uses the engine-result contract: resultId, formulaId, formulaVersion, contextId, status, value, canonicalUnit, inputs, sourceRefs, assumptions, limitations, uncertainty, diagnosticCodes, inputFingerprint, and dataClass synthetic_demo.",
+  "title": "Evaluation report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "dataClass",
+    "contextId",
+    "results",
+    "diagnostics"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "2.0.0" },
+    "dataClass": { "const": "synthetic_demo" },
+    "contextId": { "type": "string", "minLength": 1 },
+    "results": {
+      "type": "array",
+      "items": { "$ref": "engine-result.schema.json" }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "code", "message", "severity"],
+        "properties": {
+          "path": { "type": "string" },
+          "code": { "type": "string", "minLength": 1 },
+          "message": { "type": "string", "minLength": 1 },
+          "severity": { "enum": ["error", "warning", "info"] }
+        }
+      }
+    }
+  }
+}

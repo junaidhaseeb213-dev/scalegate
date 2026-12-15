@@ -2,7 +2,8 @@
 
 // Unit and dimension checks for the synthetic fixture.
 // DATA-002 working volume is less than or equal to total volume.
-// DATA-003 every stored number is finite and, where it is a magnitude, greater than zero.
+// DATA-003 every stored number is finite. Zero is legal only as measured_zero.
+// Negative magnitudes are rejected for these non-signed quantities.
 // DATA-004 absence is JSON null, never a numeric zero sentinel.
 // DATA-008 protease activity stays in U/mL and is not converted to g/L.
 
@@ -21,7 +22,6 @@ const {
   loadDataset,
   domainEntries,
   collectQuantities,
-  collectNumbers,
   walkObjects,
   measurementByKind
 } = require('../lib/loadDataset');
@@ -67,17 +67,101 @@ test('DATA-002 rotational speed in rpm agrees with revolutions per second', () =
   }
 });
 
-test('DATA-003 every domain number is finite and greater than zero', () => {
+// Quantity rule shared by the domain walk and the in-memory cases below.
+// A real zero is a measurement status, not a stand-in for "unknown".
+function quantityProblems(quantity) {
+  const problems = [];
+  const value = quantity.value;
+  const valueKind = quantity.valueKind;
+  const qualityStatus = quantity.qualityStatus;
+  if (value === null || valueKind === 'absent') {
+    if (value !== null || valueKind !== 'absent' || qualityStatus !== 'absent_not_zero') {
+      problems.push('absent');
+    }
+    return problems;
+  }
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    problems.push('non-finite');
+    return problems;
+  }
+  if (value === 0) {
+    if (valueKind !== 'measured_zero' || qualityStatus !== 'measured_zero') {
+      problems.push('zero');
+    }
+    return problems;
+  }
+  if (value < 0) {
+    problems.push('negative');
+  }
+  return problems;
+}
+
+function walkFiniteNumbers(value, path, acc) {
+  if (typeof value === 'number') {
+    acc.push({ path, value, quantity: null });
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => walkFiniteNumbers(item, `${path}[${index}]`, acc));
+    return;
+  }
+  if (value && typeof value === 'object') {
+    const isQuantity = Object.prototype.hasOwnProperty.call(value, 'valueKind')
+      && Object.prototype.hasOwnProperty.call(value, 'qualityStatus')
+      && Object.prototype.hasOwnProperty.call(value, 'value');
+    for (const [key, child] of Object.entries(value)) {
+      if (isQuantity && key === 'value' && typeof child === 'number') {
+        acc.push({ path: `${path}.value`, value: child, quantity: value });
+      } else {
+        walkFiniteNumbers(child, `${path}.${key}`, acc);
+      }
+    }
+  }
+}
+
+test('DATA-003 domain numbers are finite and zero is measured_zero only', () => {
   const dataset = loadDataset();
   const numbers = [];
+  const quantities = [];
   for (const entry of domainEntries(dataset)) {
-    collectNumbers(entry.json, entry.name, numbers);
+    walkFiniteNumbers(entry.json, entry.name, numbers);
+    quantities.push(...collectQuantities(entry.json));
   }
   assert.ok(numbers.length > 0);
   for (const item of numbers) {
     assert.equal(Number.isFinite(item.value), true, item.path);
-    assert.ok(item.value > 0, `${item.path} uses a non-positive number`);
+    if (item.quantity) {
+      assert.deepEqual(quantityProblems(item.quantity), [], item.path);
+    } else if (item.value === 0 || item.value < 0) {
+      assert.fail(`${item.path} is a non-positive number outside a measured_zero quantity`);
+    }
   }
+  for (const quantity of quantities) {
+    assert.deepEqual(quantityProblems(quantity), []);
+  }
+  assert.deepEqual(
+    quantityProblems({ value: 0, valueKind: 'measured_zero', qualityStatus: 'measured_zero' }),
+    []
+  );
+  assert.deepEqual(
+    quantityProblems({ value: 0, valueKind: 'declared_fixture', qualityStatus: 'synthetic_unvalidated' }),
+    ['zero']
+  );
+  assert.deepEqual(
+    quantityProblems({ value: 0, valueKind: 'recorded_observation', qualityStatus: 'synthetic_unvalidated' }),
+    ['zero']
+  );
+  assert.deepEqual(
+    quantityProblems({ value: 0, valueKind: 'absent', qualityStatus: 'absent_not_zero' }),
+    ['absent']
+  );
+  assert.deepEqual(
+    quantityProblems({ value: null, valueKind: 'absent', qualityStatus: 'absent_not_zero' }),
+    []
+  );
+  assert.ok(quantityProblems({ value: NaN, valueKind: 'declared_fixture', qualityStatus: 'synthetic_unvalidated' }).includes('non-finite'));
+  assert.ok(quantityProblems({ value: Infinity, valueKind: 'declared_fixture', qualityStatus: 'synthetic_unvalidated' }).includes('non-finite'));
+  assert.ok(quantityProblems({ value: -1, valueKind: 'declared_fixture', qualityStatus: 'synthetic_unvalidated' }).includes('negative'));
 });
 
 test('DATA-004 absent quantities are null and numeric zero is not a sentinel', () => {
@@ -89,20 +173,22 @@ test('DATA-004 absent quantities are null and numeric zero is not a sentinel', (
   const absent = quantities.filter((item) => item.valueKind === 'absent');
   assert.ok(absent.length > 0, 'fixture should demonstrate explicit nulls');
   for (const item of quantities) {
-    if (item.valueKind === 'absent') {
+    if (item.value === null || item.valueKind === 'absent') {
       assert.equal(item.value, null);
+      assert.equal(item.valueKind, 'absent');
       assert.equal(item.qualityStatus, 'absent_not_zero');
-      assert.notEqual(item.value, 0);
-    }
-    if (item.value === 0) {
-      assert.equal(item.qualityStatus, 'measured_zero');
+    } else if (item.value === 0) {
       assert.equal(item.valueKind, 'measured_zero');
-    }
-    if (typeof item.value === 'number') {
-      assert.notEqual(item.valueKind, 'absent');
+      assert.equal(item.qualityStatus, 'measured_zero');
+    } else if (typeof item.value === 'number') {
+      assert.notEqual(item.valueKind, 'measured_zero');
       assert.equal(item.qualityStatus, 'synthetic_unvalidated');
     }
   }
+  assert.equal(
+    quantityProblems({ value: 0, valueKind: 'measured_zero', qualityStatus: 'measured_zero' }).length,
+    0
+  );
   const target = dataset.documents['manufacturing-target.json'];
   const sliceB = target.scenarios.find((item) => item.scenarioId === 'B');
   const sliceC = target.scenarios.find((item) => item.scenarioId === 'C');

@@ -11,6 +11,7 @@ const assert = require('node:assert/strict');
 const { CALCULATIONS, READINESS } = require('../lib/constants');
 const { loadDataset, domainEntries, collectQuantities, walkObjects } = require('../lib/loadDataset');
 const { evaluateScenarios, projectFinding } = require('../lib/scenarios');
+const { findOracleLeaks } = require('../lib/oracleIsolation');
 
 const BANNED_IN_DOMAIN = [
   'INSUFFICIENT_EVIDENCE',
@@ -70,11 +71,16 @@ test('DATA-006 expected findings are test-only and are not domain evidence', () 
     for (const banned of BANNED_IN_DOMAIN) {
       assert.equal(entry.text.includes(banned), false, `${entry.name} contains ${banned}`);
     }
+    const leaks = findOracleLeaks(entry.json, entry.name);
+    assert.deepEqual(leaks, [], `${entry.name} oracle leak: ${JSON.stringify(leaks)}`);
     walkObjects(entry.json, (obj) => {
       assert.notEqual(obj.entity, 'expected_finding', entry.name);
       assert.notEqual(obj.testOnly, true, entry.name);
     });
   }
+  const planted = { id: 'VES-PLANTED', expectedReadiness: 'READY_FOR_ENGINEERING_REVIEW' };
+  const plantedLeaks = findOracleLeaks(planted, 'planted');
+  assert.ok(plantedLeaks.some((leak) => leak.path.endsWith('expectedReadiness')));
   const joinedRefs = domainEntries(dataset)
     .map((entry) => entry.text)
     .join('\n');

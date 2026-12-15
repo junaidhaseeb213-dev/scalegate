@@ -24,7 +24,7 @@ This register lists what the S0/S1 fixture assumes and what it excludes. Every d
 | A-14 | Absence is JSON null with `valueKind: "absent"` and `qualityStatus: "absent_not_zero"`. This fixture uses no numeric zero. |
 | A-15 | `sample-data/expected-findings.json` is a test oracle. It is not domain evidence. |
 | A-16 | Performance results use `status: "not_calculated"`, `reasonCode: "engine_out_of_scope"`, and `formulaVersion: "s2-not-executed"`. |
-| A-17 | The pre-existing `package.json` / `package-lock.json` Forge dependency mismatch is unchanged. This stage did not install packages. |
+| A-17 | `package.json` version `1.1.53`, `@forge/bridge` `7.3.0`, and `@forge/react` `12.5.0` match the lockfile. No packages were installed to make them match. |
 | A-18 | `1 g/L` of substrate is stored as the same number as canonical `kg/m3` because those scales match. That identity is not a protease activity conversion. |
 
 ## Excluded capabilities

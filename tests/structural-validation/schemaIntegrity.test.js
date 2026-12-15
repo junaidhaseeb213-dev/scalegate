@@ -49,7 +49,10 @@ test('schema files are present, versioned, and parse as JSON', () => {
   for (const fileName of SCHEMA_FILES) {
     const schema = JSON.parse(fs.readFileSync(path.join(SCHEMA_DIR, fileName), 'utf8'));
     assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
-    assert.ok(schema.$id.includes('/s1/'));
+    const schemaGeneration = fileName === 'engine-result.schema.json' || fileName === 'evaluation-report.schema.json'
+      ? '/s2/'
+      : '/s1/';
+    assert.ok(schema.$id.includes(schemaGeneration), fileName);
     assert.equal(typeof schema.title, 'string');
     assert.equal(schema.type, 'object');
   }

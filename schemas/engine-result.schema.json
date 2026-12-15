@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.scalegate.local/s2/engine-result.schema.json",
+  "$comment": "S2.0 contract for one formula inspection. S2.0 does not evaluate formulas. dataClass stays synthetic_demo.",
+  "title": "Engine result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "resultId",
+    "formulaId",
+    "formulaVersion",
+    "contextId",
+    "status",
+    "value",
+    "canonicalUnit",
+    "inputs",
+    "sourceRefs",
+    "assumptions",
+    "limitations",
+    "uncertainty",
+    "diagnosticCodes",
+    "inputFingerprint",
+    "dataClass"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "2.0.0" },
+    "resultId": { "type": "string", "minLength": 3 },
+    "formulaId": {
+      "enum": [
+        "specific_power_input",
+        "impeller_tip_speed",
+        "volumetric_mass_transfer_coefficient",
+        "oxygen_transfer_rate",
+        "oxygen_uptake_rate",
+        "volumetric_productivity",
+        "fermentation_yield",
+        "batch_variability",
+        "heat_removal_comparison"
+      ]
+    },
+    "formulaVersion": { "const": "2.0.0" },
+    "contextId": { "type": "string", "minLength": 1 },
+    "status": {
+      "enum": [
+        "calculated",
+        "calculated_with_assumptions",
+        "missing_inputs",
+        "invalid_inputs",
+        "incompatible_basis",
+        "not_applicable"
+      ]
+    },
+    "value": { "type": ["number", "null"] },
+    "canonicalUnit": { "type": ["string", "null"] },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["original", "normalized"],
+      "properties": {
+        "original": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/inputRecord" }
+        },
+        "normalized": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/inputRecord" }
+        }
+      }
+    },
+    "sourceRefs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "limitations": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "uncertainty": { "type": "null" },
+    "diagnosticCodes": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "inputFingerprint": { "type": "string" },
+    "dataClass": { "const": "synthetic_demo" }
+  },
+  "$defs": {
+    "inputRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value", "unit", "sourceRef", "basis"],
+      "properties": {
+        "key": { "type": "string", "minLength": 1 },
+        "value": { "type": ["number", "null"] },
+        "unit": { "type": ["string", "null"] },
+        "sourceRef": { "type": ["string", "null"] },
+        "basis": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

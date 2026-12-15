@@ -213,7 +213,9 @@ const SCHEMA_FILES = [
   'feedstock.schema.json',
   'downstream-profile.schema.json',
   'design-basis.schema.json',
-  'expected-findings.schema.json'
+  'expected-findings.schema.json',
+  'engine-result.schema.json',
+  'evaluation-report.schema.json'
 ];
 
 const DOMAIN_ENTITIES = new Set([
