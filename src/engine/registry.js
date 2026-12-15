@@ -1,8 +1,14 @@
 // Formula registry.
 // MECH-01 and MECH-02 evaluate in mechanical.js.
-// The other seven formulas stay deferred: value stays null until a later stage.
+// OXY-01, OXY-02, and OXY-03 evaluate in oxygen.js.
+// Biological performance and heat removal stay deferred.
 
 import { evaluateImpellerTipSpeed, evaluateSpecificPowerInput } from './mechanical.js';
+import {
+  evaluateDissolvedOxygenBalance,
+  evaluateOxygenTransferRate,
+  evaluateOxygenUptakeRate
+} from './oxygen.js';
 
 export const ENGINE_SCHEMA_VERSION = '2.0.0';
 export const FORMULA_VERSION = '2.0.0';
@@ -47,7 +53,7 @@ export const FORMULAS = [
     formulaVersion: FORMULA_VERSION,
     canonicalUnit: 'mol/m3/s',
     adoption: 'adopted',
-    evaluation: 'deferred',
+    evaluation: 'implemented',
     requiredInputKeys: [
       'volumetric_mass_transfer_coefficient',
       'oxygen_saturation_concentration',
@@ -62,14 +68,9 @@ export const FORMULAS = [
     formulaVersion: FORMULA_VERSION,
     canonicalUnit: 'mol/m3/s',
     adoption: 'adopted',
-    evaluation: 'deferred',
-    requiredInputKeys: [
-      'inlet_gas_flow',
-      'outlet_gas_flow',
-      'inlet_oxygen_concentration',
-      'outlet_oxygen_concentration',
-      'liquid_volume'
-    ],
+    evaluation: 'implemented',
+    // OXY-02 is qO2 times biomass. An off-gas stand-in is evidence, not this product.
+    requiredInputKeys: ['specific_oxygen_uptake_rate', 'biomass_concentration'],
     estimateInputKeys: [],
     dependsOnFormulaIds: []
   },
@@ -234,13 +235,17 @@ function buildResult(entry, contextId, status, diagnosticCodes, inputs) {
  * Inspect one formula request.
  * Missing required keys produce missing_inputs.
  * Non-finite or negative supplied magnitudes produce invalid_inputs.
- * specific_power_input and impeller_tip_speed delegate to the mechanical evaluators.
+ * Mechanical and oxygen formulas delegate to their evaluators.
+ * dissolved_oxygen_balance is OXY-03 and is not one of the nine S1 calculation ids.
  * A complete request for any other adopted formula still returns not_applicable.
  * An unknown id, and the unadopted kLa formula, return not_applicable.
  * The inputs object is not modified.
  */
 export function inspectFormula(formulaId, inputs = {}, contextId = 'unscoped') {
   const source = inputs && typeof inputs === 'object' ? inputs : {};
+  if (formulaId === 'dissolved_oxygen_balance') {
+    return evaluateDissolvedOxygenBalance(source, contextId).derivative;
+  }
   const entry = BY_ID.get(formulaId);
   if (!entry) {
     return {
@@ -258,6 +263,12 @@ export function inspectFormula(formulaId, inputs = {}, contextId = 'unscoped') {
   }
   if (entry.formulaId === 'impeller_tip_speed') {
     return evaluateImpellerTipSpeed(source, contextId);
+  }
+  if (entry.formulaId === 'oxygen_transfer_rate') {
+    return evaluateOxygenTransferRate(source, contextId);
+  }
+  if (entry.formulaId === 'oxygen_uptake_rate') {
+    return evaluateOxygenUptakeRate(source, contextId);
   }
 
   const missing = entry.requiredInputKeys.filter((key) => isMissing(source[key]));

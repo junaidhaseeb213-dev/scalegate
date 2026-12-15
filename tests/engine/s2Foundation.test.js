@@ -129,8 +129,13 @@ test('S2.0 registry lists nine formulas and leaves non-mechanical formulas defer
     assert.equal(formula.formulaVersion, '2.0.0');
     assert.equal(formula.canonicalUnit, CALCULATIONS.find((item) => item.id === formula.formulaId).unit);
     assert.deepEqual(formula.dependsOnFormulaIds, []);
-    const implemented = formula.formulaId === 'specific_power_input' || formula.formulaId === 'impeller_tip_speed';
-    assert.equal(formula.evaluation, implemented ? 'implemented' : 'deferred');
+    const implemented = new Set([
+      'specific_power_input',
+      'impeller_tip_speed',
+      'oxygen_transfer_rate',
+      'oxygen_uptake_rate'
+    ]);
+    assert.equal(formula.evaluation, implemented.has(formula.formulaId) ? 'implemented' : 'deferred');
   }
   assert.equal(formulas.find((item) => item.formulaId === 'volumetric_mass_transfer_coefficient').adoption, 'not_adopted');
 

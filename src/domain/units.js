@@ -81,7 +81,18 @@ const DIMENSION_SPECS = [
     ['kg/m3', 1, 0],
     // 1 g/L = 1 kg/m3. This identity is not a protease conversion.
     ['g/L', 1, 0],
+    // Dry and wet biomass use the same scale. The basis token keeps them distinct.
+    ['g_dry/L', 1, 0],
+    ['g_wet/L', 1, 0],
     ['mg/L', 1e-3, 0]
+  ]],
+  ['specific_mass_rate', 'kg/(kg*s)', [
+    ['kg/(kg*s)', 1, 0],
+    // 1 mg/(g*h) = 1e-3 kg/(kg*h) = 1e-3/3600 kg/(kg*s).
+    ['mg/(g*h)', 1e-3 / 3600, 0],
+    ['mg/(g_dry*h)', 1e-3 / 3600, 0],
+    ['mg/(g_wet*h)', 1e-3 / 3600, 0],
+    ['mg O2/(g_dry*h)', 1e-3 / 3600, 0]
   ]],
   ['mass_volumetric_rate', 'kg/(m3*s)', [
     ['kg/(m3*s)', 1, 0],
