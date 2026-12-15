@@ -17,9 +17,12 @@ const FAMILIES = [
   },
   {
     id: 'power_role',
+    // ungassed_power is the S1 impeller-power basis. It may be used as shaft power.
+    // Nameplate, rated electrical power, and gassed power may not.
     groups: [
-      ['shaft_power', 'impeller_power'],
-      ['rated_electrical_power', 'nameplate_power']
+      ['shaft_power', 'impeller_power', 'ungassed_power'],
+      ['rated_electrical_power', 'nameplate_power'],
+      ['gassed_power']
     ]
   },
   {
@@ -68,6 +71,8 @@ const ROLE_DIMENSION = {
   total_volume: 'volume',
   shaft_power: 'power',
   impeller_power: 'power',
+  ungassed_power: 'power',
+  gassed_power: 'power',
   rated_electrical_power: 'power',
   nameplate_power: 'power',
   enzyme_activity: 'enzyme_activity_concentration',

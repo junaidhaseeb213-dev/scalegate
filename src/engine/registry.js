@@ -1,7 +1,8 @@
-// S2.0 formula registry.
-// Entries name the nine S1 formulas, their contract units, and the input keys
-// a later evaluator will require. This module does not convert units and does
-// not compute a numeric result. value stays null.
+// Formula registry.
+// MECH-01 and MECH-02 evaluate in mechanical.js.
+// The other seven formulas stay deferred: value stays null until a later stage.
+
+import { evaluateImpellerTipSpeed, evaluateSpecificPowerInput } from './mechanical.js';
 
 export const ENGINE_SCHEMA_VERSION = '2.0.0';
 export const FORMULA_VERSION = '2.0.0';
@@ -14,7 +15,7 @@ export const FORMULAS = [
     formulaVersion: FORMULA_VERSION,
     canonicalUnit: 'W/m3',
     adoption: 'adopted',
-    evaluation: 'deferred',
+    evaluation: 'implemented',
     requiredInputKeys: ['impeller_power', 'working_volume'],
     // The ungassed estimate is a different path. It is not selected here.
     estimateInputKeys: ['power_number', 'fluid_density', 'rotational_speed', 'impeller_diameter'],
@@ -25,8 +26,8 @@ export const FORMULAS = [
     formulaVersion: FORMULA_VERSION,
     canonicalUnit: 'm/s',
     adoption: 'adopted',
-    evaluation: 'deferred',
-    // rotational_speed is 1/s. This stub does not convert 1/min.
+    evaluation: 'implemented',
+    // rotational_speed is normalized to 1/s once inside the evaluator.
     requiredInputKeys: ['rotational_speed', 'impeller_diameter'],
     estimateInputKeys: [],
     dependsOnFormulaIds: []
@@ -233,7 +234,8 @@ function buildResult(entry, contextId, status, diagnosticCodes, inputs) {
  * Inspect one formula request.
  * Missing required keys produce missing_inputs.
  * Non-finite or negative supplied magnitudes produce invalid_inputs.
- * A complete request still returns not_applicable because evaluation is deferred.
+ * specific_power_input and impeller_tip_speed delegate to the mechanical evaluators.
+ * A complete request for any other adopted formula still returns not_applicable.
  * An unknown id, and the unadopted kLa formula, return not_applicable.
  * The inputs object is not modified.
  */
@@ -250,6 +252,12 @@ export function inspectFormula(formulaId, inputs = {}, contextId = 'unscoped') {
   }
   if (entry.adoption === 'not_adopted') {
     return buildResult(entry, contextId, 'not_applicable', ['FORMULA_NOT_ADOPTED'], source);
+  }
+  if (entry.formulaId === 'specific_power_input') {
+    return evaluateSpecificPowerInput(source, contextId);
+  }
+  if (entry.formulaId === 'impeller_tip_speed') {
+    return evaluateImpellerTipSpeed(source, contextId);
   }
 
   const missing = entry.requiredInputKeys.filter((key) => isMissing(source[key]));

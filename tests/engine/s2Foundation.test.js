@@ -121,7 +121,7 @@ test('a domain object with expectedReadiness fails oracle isolation', () => {
   assert.ok(findOracleLeaks({ id: 'ORACLE-PLANTED' }, 'planted').length > 0);
 });
 
-test('S2.0 registry lists nine formulas and does not evaluate them', async () => {
+test('S2.0 registry lists nine formulas and leaves non-mechanical formulas deferred', async () => {
   const { listFormulas, inspectFormula } = await import('../../src/engine/registry.js');
   const formulas = listFormulas();
   assert.deepEqual(formulas.map((item) => item.formulaId), CALCULATIONS.map((item) => item.id));
@@ -129,7 +129,8 @@ test('S2.0 registry lists nine formulas and does not evaluate them', async () =>
     assert.equal(formula.formulaVersion, '2.0.0');
     assert.equal(formula.canonicalUnit, CALCULATIONS.find((item) => item.id === formula.formulaId).unit);
     assert.deepEqual(formula.dependsOnFormulaIds, []);
-    assert.equal(formula.evaluation, 'deferred');
+    const implemented = formula.formulaId === 'specific_power_input' || formula.formulaId === 'impeller_tip_speed';
+    assert.equal(formula.evaluation, implemented ? 'implemented' : 'deferred');
   }
   assert.equal(formulas.find((item) => item.formulaId === 'volumetric_mass_transfer_coefficient').adoption, 'not_adopted');
 
@@ -140,10 +141,10 @@ test('S2.0 registry lists nine formulas and does not evaluate them', async () =>
   const before = JSON.stringify(inputs);
   const tip = inspectFormula('impeller_tip_speed', inputs, 'PF-PROT-001');
   assert.equal(JSON.stringify(inputs), before);
-  assert.equal(tip.status, 'not_applicable');
-  assert.equal(tip.value, null);
-  assert.deepEqual(tip.inputs.normalized, []);
-  assert.ok(tip.diagnosticCodes.includes('FORMULA_EVALUATION_DEFERRED'));
+  assert.equal(tip.status, 'calculated');
+  assert.equal(tip.value, Math.PI * 0.18 * 3);
+  assert.equal(tip.inputs.normalized.length, 2);
+  assert.equal(tip.diagnosticCodes.includes('FORMULA_EVALUATION_DEFERRED'), false);
   assert.equal(tip.dataClass, 'synthetic_demo');
   assert.equal(tip.canonicalUnit, 'm/s');
 
