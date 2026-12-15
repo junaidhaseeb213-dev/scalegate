@@ -1,9 +1,15 @@
 // Formula registry.
 // MECH-01 and MECH-02 evaluate in mechanical.js.
 // OXY-01, OXY-02, and OXY-03 evaluate in oxygen.js.
-// Biological performance and heat removal stay deferred.
+// BIO-01, BIO-02, and BIO-03 evaluate in performance.js.
+// Heat removal stays deferred.
 
 import { evaluateImpellerTipSpeed, evaluateSpecificPowerInput } from './mechanical.js';
+import {
+  evaluateBatchVariability,
+  evaluateFermentationYield,
+  evaluateVolumetricProductivity
+} from './performance.js';
 import {
   evaluateDissolvedOxygenBalance,
   evaluateOxygenTransferRate,
@@ -79,8 +85,8 @@ export const FORMULAS = [
     formulaVersion: FORMULA_VERSION,
     canonicalUnit: 'U/mL/h',
     adoption: 'adopted',
-    evaluation: 'deferred',
-    requiredInputKeys: ['activity_formed', 'volume', 'time_window'],
+    evaluation: 'implemented',
+    requiredInputKeys: ['initial_activity', 'final_activity', 'delta_t'],
     estimateInputKeys: [],
     dependsOnFormulaIds: []
   },
@@ -89,8 +95,8 @@ export const FORMULAS = [
     formulaVersion: FORMULA_VERSION,
     canonicalUnit: 'U/g',
     adoption: 'adopted',
-    evaluation: 'deferred',
-    requiredInputKeys: ['activity_formed', 'substrate_consumed'],
+    evaluation: 'implemented',
+    requiredInputKeys: ['activity_numerator', 'substrate_consumed'],
     estimateInputKeys: [],
     dependsOnFormulaIds: []
   },
@@ -99,8 +105,8 @@ export const FORMULAS = [
     formulaVersion: FORMULA_VERSION,
     canonicalUnit: '1',
     adoption: 'adopted',
-    evaluation: 'deferred',
-    requiredInputKeys: ['population_id', 'statistic_id', 'values'],
+    evaluation: 'implemented',
+    requiredInputKeys: ['cohort'],
     estimateInputKeys: [],
     dependsOnFormulaIds: []
   },
@@ -235,7 +241,7 @@ function buildResult(entry, contextId, status, diagnosticCodes, inputs) {
  * Inspect one formula request.
  * Missing required keys produce missing_inputs.
  * Non-finite or negative supplied magnitudes produce invalid_inputs.
- * Mechanical and oxygen formulas delegate to their evaluators.
+ * Mechanical, oxygen, and biological formulas delegate to their evaluators.
  * dissolved_oxygen_balance is OXY-03 and is not one of the nine S1 calculation ids.
  * A complete request for any other adopted formula still returns not_applicable.
  * An unknown id, and the unadopted kLa formula, return not_applicable.
@@ -269,6 +275,19 @@ export function inspectFormula(formulaId, inputs = {}, contextId = 'unscoped') {
   }
   if (entry.formulaId === 'oxygen_uptake_rate') {
     return evaluateOxygenUptakeRate(source, contextId);
+  }
+  if (entry.formulaId === 'volumetric_productivity') {
+    const productivity = evaluateVolumetricProductivity(source, contextId);
+    if (source.requestedOutput === 'g/L' || source.requestedOutput === 'g/L/h') {
+      return productivity.massConversion;
+    }
+    return productivity.concentrationChangeRate;
+  }
+  if (entry.formulaId === 'fermentation_yield') {
+    return evaluateFermentationYield(source, contextId);
+  }
+  if (entry.formulaId === 'batch_variability') {
+    return evaluateBatchVariability(source, contextId).result;
   }
 
   const missing = entry.requiredInputKeys.filter((key) => isMissing(source[key]));

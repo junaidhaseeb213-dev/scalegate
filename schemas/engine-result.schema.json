@@ -33,6 +33,7 @@
         "volumetric_mass_transfer_coefficient",
         "oxygen_transfer_rate",
         "oxygen_uptake_rate",
+        "dissolved_oxygen_balance",
         "volumetric_productivity",
         "fermentation_yield",
         "batch_variability",

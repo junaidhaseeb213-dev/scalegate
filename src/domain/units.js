@@ -119,6 +119,18 @@ const DIMENSION_SPECS = [
     ['U/(mL*h)', 1e6 / 3600, 0],
     ['U/mL/h', 1e6 / 3600, 0]
   ]],
+  ['enzyme_activity_amount', 'U', [
+    ['U', 1, 0]
+  ]],
+  ['enzyme_activity_rate', 'U/s', [
+    ['U/s', 1, 0],
+    ['U/h', 1 / 3600, 0]
+  ]],
+  // Activity per substrate mass. 1 U/g = 1000 U/kg. This is not a mass yield.
+  ['enzyme_yield', 'U/kg', [
+    ['U/kg', 1, 0],
+    ['U/g', 1000, 0]
+  ]],
   ['temperature_absolute', 'K', [
     ['K', 1, 0],
     ['\u00B0C', 1, 273.15],
