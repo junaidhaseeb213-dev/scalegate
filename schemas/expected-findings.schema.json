@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.scalegate.local/s1/expected-findings.schema.json",
+  "$comment": "Test-only oracles. This file is isolated from domain evidence.",
+  "title": "Expected findings",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "entity",
+    "dataClass",
+    "validatedIndustrialBenchmark",
+    "supportsProcessAuthority",
+    "testOnly",
+    "isolatedFromDomainEvidence",
+    "findings"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "s1.0.0" },
+    "id": { "type": "string" },
+    "entity": { "const": "expected_findings_file" },
+    "dataClass": { "const": "synthetic_demo" },
+    "validatedIndustrialBenchmark": { "const": false },
+    "supportsProcessAuthority": { "const": false },
+    "testOnly": { "const": true },
+    "isolatedFromDomainEvidence": { "const": true },
+    "findings": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": { "$ref": "#/$defs/finding" }
+    }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "id",
+        "entity",
+        "dataClass",
+        "validatedIndustrialBenchmark",
+        "supportsProcessAuthority",
+        "testOnly",
+        "scenarioId",
+        "title",
+        "scopeDimensionIds",
+        "expectedReadiness",
+        "expectedEvidenceGaps",
+        "expectedCalculationExecution",
+        "calculationIds",
+        "authority",
+        "note"
+      ],
+      "properties": {
+        "schemaVersion": { "const": "s1.0.0" },
+        "id": { "type": "string", "pattern": "^ORACLE-" },
+        "entity": { "const": "expected_finding" },
+        "dataClass": { "const": "synthetic_demo" },
+        "validatedIndustrialBenchmark": { "const": false },
+        "supportsProcessAuthority": { "const": false },
+        "testOnly": { "const": true },
+        "scenarioId": { "enum": ["A", "B", "C", "D"] },
+        "title": { "type": "string", "minLength": 10 },
+        "scopeDimensionIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "expectedReadiness": {
+          "enum": [
+            "INSUFFICIENT_EVIDENCE",
+            "CONDITIONAL",
+            "READY_FOR_ENGINEERING_REVIEW"
+          ]
+        },
+        "expectedEvidenceGaps": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "expectedCalculationExecution": { "const": "not_calculated" },
+        "calculationIds": {
+          "type": "array",
+          "minItems": 9,
+          "maxItems": 9,
+          "items": { "type": "string" }
+        },
+        "authority": { "const": "none" },
+        "note": { "type": "string", "minLength": 20 }
+      }
+    }
+  }
+}

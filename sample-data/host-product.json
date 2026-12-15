@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "s1.0.0",
+  "id": "HP-DEMO-PF-PROT-001",
+  "entity": "host_product",
+  "dataClass": "synthetic_demo",
+  "validatedIndustrialBenchmark": false,
+  "supportsProcessAuthority": false,
+  "campaignId": "PF-PROT-001",
+  "host": {
+    "schemaVersion": "s1.0.0",
+    "id": "HOST-DEMO-BS-001",
+    "entity": "host",
+    "dataClass": "synthetic_demo",
+    "validatedIndustrialBenchmark": false,
+    "supportsProcessAuthority": false,
+    "strainId": "DEMO-BS-PROT-01",
+    "strainDesignationStatus": "synthetic_demo",
+    "organismConcept": "Bacillus subtilis",
+    "engineeringConcept": "engineered production-strain concept",
+    "genotype": null
+  },
+  "product": {
+    "schemaVersion": "s1.0.0",
+    "id": "PROD-DEMO-PROT-001",
+    "entity": "product",
+    "dataClass": "synthetic_demo",
+    "validatedIndustrialBenchmark": false,
+    "supportsProcessAuthority": false,
+    "name": "extracellular protease",
+    "location": "extracellular",
+    "primaryAssayBasis": "enzyme_activity",
+    "primaryAssayUnit": "U/mL",
+    "massConcentrationUnit": "g/L",
+    "productMassConcentration": {
+      "value": null,
+      "valueKind": "absent",
+      "qualityStatus": "absent_not_zero",
+      "unit": "g/L",
+      "canonicalUnit": "kg/m3",
+      "basis": "not_applicable",
+      "sourceRef": "synthetic-fixture://PF-PROT-001/Q-PROD-DEMO-PROT-001-product_mass_concentration",
+      "dataClass": "synthetic_demo"
+    },
+    "massToActivityConversionFactor": null
+  }
+}

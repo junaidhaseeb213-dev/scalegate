@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.scalegate.local/s1/feedstock.schema.json",
+  "$comment": "Feedstock lot certificate fixture. Assays are synthetic_demo and are not a medium recipe.",
+  "title": "Feedstock lot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "entity",
+    "dataClass",
+    "validatedIndustrialBenchmark",
+    "supportsProcessAuthority",
+    "campaignId",
+    "materialName",
+    "scenarioRelevance",
+    "assays"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "s1.0.0" },
+    "id": { "type": "string", "minLength": 3 },
+    "entity": { "const": "feedstock_lot" },
+    "dataClass": { "const": "synthetic_demo" },
+    "validatedIndustrialBenchmark": { "const": false },
+    "supportsProcessAuthority": { "const": false },
+    "campaignId": { "const": "PF-PROT-001" },
+    "materialName": { "const": "Synthetic demo carbon-source placeholder" },
+    "scenarioRelevance": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": { "const": "D" }
+    },
+    "assays": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "$ref": "measurement.schema.json" }
+    }
+  }
+}

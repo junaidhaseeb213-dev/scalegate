@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.scalegate.local/s1/design-basis.schema.json",
+  "$comment": "Engineer-selected criteria. threshold is null and universalThreshold is false.",
+  "title": "Scale-up design basis",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "entity",
+    "dataClass",
+    "validatedIndustrialBenchmark",
+    "supportsProcessAuthority",
+    "campaignId",
+    "contextVesselId",
+    "sourceVesselId",
+    "targetVesselId",
+    "nominalNameplateQuotient",
+    "dimensions",
+    "criteria"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "s1.0.0" },
+    "id": { "type": "string", "minLength": 3 },
+    "entity": { "const": "design_basis" },
+    "dataClass": { "const": "synthetic_demo" },
+    "validatedIndustrialBenchmark": { "const": false },
+    "supportsProcessAuthority": { "const": false },
+    "campaignId": { "const": "PF-PROT-001" },
+    "contextVesselId": { "type": "string" },
+    "sourceVesselId": { "type": "string" },
+    "targetVesselId": { "type": "string" },
+    "nominalNameplateQuotient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "basis", "dataClass", "note"],
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "const": "m3/m3" },
+        "basis": { "const": "nominal_nameplate" },
+        "dataClass": { "const": "synthetic_demo" },
+        "note": { "type": "string", "minLength": 20 }
+      }
+    },
+    "dimensions": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": { "$ref": "#/$defs/dimension" }
+    },
+    "criteria": {
+      "type": "array",
+      "minItems": 11,
+      "maxItems": 11,
+      "items": { "$ref": "#/$defs/criterion" }
+    }
+  },
+  "$defs": {
+    "dimension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "id",
+        "entity",
+        "dataClass",
+        "validatedIndustrialBenchmark",
+        "supportsProcessAuthority",
+        "name",
+        "universalThreshold"
+      ],
+      "properties": {
+        "schemaVersion": { "const": "s1.0.0" },
+        "id": { "type": "string" },
+        "entity": { "const": "design_basis_dimension" },
+        "dataClass": { "const": "synthetic_demo" },
+        "validatedIndustrialBenchmark": { "const": false },
+        "supportsProcessAuthority": { "const": false },
+        "name": { "type": "string", "minLength": 3 },
+        "universalThreshold": { "const": false }
+      }
+    },
+    "criterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "id",
+        "entity",
+        "dataClass",
+        "validatedIndustrialBenchmark",
+        "supportsProcessAuthority",
+        "dimensionId",
+        "criterionKind",
+        "calculationId",
+        "source",
+        "rationale",
+        "unit",
+        "applicability",
+        "threshold",
+        "universalThreshold",
+        "approval"
+      ],
+      "properties": {
+        "schemaVersion": { "const": "s1.0.0" },
+        "id": { "type": "string" },
+        "entity": { "const": "design_basis_criterion" },
+        "dataClass": { "const": "synthetic_demo" },
+        "validatedIndustrialBenchmark": { "const": false },
+        "supportsProcessAuthority": { "const": false },
+        "dimensionId": { "type": "string" },
+        "criterionKind": { "enum": ["calculation", "evidence_watch"] },
+        "calculationId": { "type": ["string", "null"] },
+        "source": { "const": "synthetic_demo_engineer_selection" },
+        "rationale": { "type": "string", "minLength": 40 },
+        "unit": { "type": "string", "minLength": 1 },
+        "applicability": {
+          "enum": ["pilot_to_manufacturing", "pilot_runs", "feedstock_and_downstream"]
+        },
+        "threshold": { "type": "null" },
+        "universalThreshold": { "const": false },
+        "approval": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state", "approverRef", "approvedAt", "dataClass"],
+          "properties": {
+            "state": { "const": "synthetic_demo_not_approved" },
+            "approverRef": { "type": "null" },
+            "approvedAt": { "type": "null" },
+            "dataClass": { "const": "synthetic_demo" }
+          }
+        }
+      }
+    }
+  }
+}

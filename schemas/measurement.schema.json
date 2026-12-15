@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.scalegate.local/s1/measurement.schema.json",
+  "$comment": "ScaleGate S1 synthetic_demo measurement contract. Values are not validated industrial benchmarks.",
+  "title": "Measurement",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "entity",
+    "dataClass",
+    "validatedIndustrialBenchmark",
+    "supportsProcessAuthority",
+    "campaignId",
+    "vesselId",
+    "batchRunId",
+    "lotId",
+    "scenarioId",
+    "quantityKind",
+    "quantity",
+    "evidence"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "s1.0.0" },
+    "id": { "type": "string", "minLength": 3 },
+    "entity": { "const": "measurement" },
+    "dataClass": { "const": "synthetic_demo" },
+    "validatedIndustrialBenchmark": { "const": false },
+    "supportsProcessAuthority": { "const": false },
+    "campaignId": { "type": "string", "minLength": 3 },
+    "vesselId": { "type": ["string", "null"] },
+    "batchRunId": { "type": ["string", "null"] },
+    "lotId": { "type": ["string", "null"] },
+    "scenarioId": { "type": ["string", "null"] },
+    "quantityKind": {
+      "enum": [
+        "nominal_volume",
+        "total_volume",
+        "working_volume",
+        "impeller_diameter",
+        "rotational_speed",
+        "rotational_speed_rpm",
+        "impeller_power",
+        "power_number",
+        "fluid_density",
+        "volumetric_mass_transfer_coefficient",
+        "oxygen_transfer_rate",
+        "oxygen_uptake_rate",
+        "cooling_duty",
+        "enzyme_activity",
+        "substrate_mass_concentration",
+        "substrate_mass_fraction",
+        "moisture_fraction",
+        "product_mass_concentration",
+        "downstream_processing_capacity"
+      ]
+    },
+    "quantity": { "$ref": "#/$defs/quantity" },
+    "evidence": { "$ref": "#/$defs/evidence" }
+  },
+  "$defs": {
+    "quantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "valueKind",
+        "qualityStatus",
+        "unit",
+        "canonicalUnit",
+        "basis",
+        "sourceRef",
+        "dataClass"
+      ],
+      "properties": {
+        "value": { "type": ["number", "null"] },
+        "valueKind": {
+          "enum": ["declared_fixture", "recorded_observation", "absent", "measured_zero"]
+        },
+        "qualityStatus": {
+          "enum": ["synthetic_unvalidated", "absent_not_zero", "measured_zero"]
+        },
+        "unit": { "type": "string", "minLength": 1 },
+        "canonicalUnit": { "type": "string", "minLength": 1 },
+        "basis": { "type": "string", "minLength": 3 },
+        "sourceRef": { "type": "string", "pattern": "^synthetic-fixture://.+" },
+        "dataClass": { "const": "synthetic_demo" }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "id",
+        "entity",
+        "dataClass",
+        "validatedIndustrialBenchmark",
+        "supportsProcessAuthority",
+        "subjectType",
+        "subjectId",
+        "statement",
+        "sourceRef"
+      ],
+      "properties": {
+        "schemaVersion": { "const": "s1.0.0" },
+        "id": { "type": "string", "minLength": 3 },
+        "entity": { "const": "evidence_record" },
+        "dataClass": { "const": "synthetic_demo" },
+        "validatedIndustrialBenchmark": { "const": false },
+        "supportsProcessAuthority": { "const": false },
+        "subjectType": { "const": "measurement" },
+        "subjectId": { "type": "string", "minLength": 3 },
+        "statement": { "type": "string", "minLength": 20 },
+        "sourceRef": { "type": "string", "pattern": "^synthetic-fixture://.+" }
+      }
+    }
+  }
+}

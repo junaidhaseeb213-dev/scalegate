@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.scalegate.local/s1/host-product.schema.json",
+  "$comment": "Host and product are one business entity. Strain DEMO-BS-PROT-01 is a synthetic demo label.",
+  "title": "Host/product",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "entity",
+    "dataClass",
+    "validatedIndustrialBenchmark",
+    "supportsProcessAuthority",
+    "campaignId",
+    "host",
+    "product"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "s1.0.0" },
+    "id": { "type": "string", "minLength": 3 },
+    "entity": { "const": "host_product" },
+    "dataClass": { "const": "synthetic_demo" },
+    "validatedIndustrialBenchmark": { "const": false },
+    "supportsProcessAuthority": { "const": false },
+    "campaignId": { "const": "PF-PROT-001" },
+    "host": { "$ref": "#/$defs/host" },
+    "product": { "$ref": "#/$defs/product" }
+  },
+  "$defs": {
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "id",
+        "entity",
+        "dataClass",
+        "validatedIndustrialBenchmark",
+        "supportsProcessAuthority",
+        "strainId",
+        "strainDesignationStatus",
+        "organismConcept",
+        "engineeringConcept",
+        "genotype"
+      ],
+      "properties": {
+        "schemaVersion": { "const": "s1.0.0" },
+        "id": { "type": "string", "minLength": 3 },
+        "entity": { "const": "host" },
+        "dataClass": { "const": "synthetic_demo" },
+        "validatedIndustrialBenchmark": { "const": false },
+        "supportsProcessAuthority": { "const": false },
+        "strainId": { "type": "string", "minLength": 3 },
+        "strainDesignationStatus": { "const": "synthetic_demo" },
+        "organismConcept": { "type": "string", "minLength": 3 },
+        "engineeringConcept": { "type": "string", "minLength": 3 },
+        "genotype": { "type": "null" }
+      }
+    },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "id",
+        "entity",
+        "dataClass",
+        "validatedIndustrialBenchmark",
+        "supportsProcessAuthority",
+        "name",
+        "location",
+        "primaryAssayBasis",
+        "primaryAssayUnit",
+        "massConcentrationUnit",
+        "productMassConcentration",
+        "massToActivityConversionFactor"
+      ],
+      "properties": {
+        "schemaVersion": { "const": "s1.0.0" },
+        "id": { "type": "string", "minLength": 3 },
+        "entity": { "const": "product" },
+        "dataClass": { "const": "synthetic_demo" },
+        "validatedIndustrialBenchmark": { "const": false },
+        "supportsProcessAuthority": { "const": false },
+        "name": { "type": "string", "minLength": 3 },
+        "location": { "const": "extracellular" },
+        "primaryAssayBasis": { "const": "enzyme_activity" },
+        "primaryAssayUnit": { "const": "U/mL" },
+        "massConcentrationUnit": { "const": "g/L" },
+        "productMassConcentration": { "$ref": "measurement.schema.json#/$defs/quantity" },
+        "massToActivityConversionFactor": { "type": "null" }
+      }
+    }
+  }
+}

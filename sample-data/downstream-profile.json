@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "s1.0.0",
+  "id": "DSP-DEMO-PROT-001",
+  "entity": "downstream_profile",
+  "dataClass": "synthetic_demo",
+  "validatedIndustrialBenchmark": false,
+  "supportsProcessAuthority": false,
+  "campaignId": "PF-PROT-001",
+  "productId": "PROD-DEMO-PROT-001",
+  "productLocation": "extracellular",
+  "scenarioRelevance": [
+    "D"
+  ],
+  "stages": [
+    {
+      "schemaVersion": "s1.0.0",
+      "id": "STAGE-DSP-SEPARATION",
+      "entity": "downstream_stage",
+      "dataClass": "synthetic_demo",
+      "validatedIndustrialBenchmark": false,
+      "supportsProcessAuthority": false,
+      "name": "solid_liquid_separation",
+      "operatingConditions": null
+    },
+    {
+      "schemaVersion": "s1.0.0",
+      "id": "STAGE-DSP-CONCENTRATION",
+      "entity": "downstream_stage",
+      "dataClass": "synthetic_demo",
+      "validatedIndustrialBenchmark": false,
+      "supportsProcessAuthority": false,
+      "name": "concentration",
+      "operatingConditions": null
+    },
+    {
+      "schemaVersion": "s1.0.0",
+      "id": "STAGE-DSP-FORMULATION",
+      "entity": "downstream_stage",
+      "dataClass": "synthetic_demo",
+      "validatedIndustrialBenchmark": false,
+      "supportsProcessAuthority": false,
+      "name": "formulation",
+      "operatingConditions": null
+    }
+  ],
+  "capacityMeasurement": {
+    "schemaVersion": "s1.0.0",
+    "id": "MEAS-DSP-CAPACITY",
+    "entity": "measurement",
+    "dataClass": "synthetic_demo",
+    "validatedIndustrialBenchmark": false,
+    "supportsProcessAuthority": false,
+    "campaignId": "PF-PROT-001",
+    "vesselId": null,
+    "batchRunId": null,
+    "lotId": null,
+    "scenarioId": null,
+    "quantityKind": "downstream_processing_capacity",
+    "quantity": {
+      "value": null,
+      "valueKind": "absent",
+      "qualityStatus": "absent_not_zero",
+      "unit": "m3/s",
+      "canonicalUnit": "m3/s",
+      "basis": "not_applicable",
+      "sourceRef": "synthetic-fixture://PF-PROT-001/MEAS-DSP-CAPACITY",
+      "dataClass": "synthetic_demo"
+    },
+    "evidence": {
+      "schemaVersion": "s1.0.0",
+      "id": "EV-DSP-CAPACITY",
+      "entity": "evidence_record",
+      "dataClass": "synthetic_demo",
+      "validatedIndustrialBenchmark": false,
+      "supportsProcessAuthority": false,
+      "subjectType": "measurement",
+      "subjectId": "MEAS-DSP-CAPACITY",
+      "statement": "Synthetic demo explicit absence for downstream_processing_capacity. Null is absence, not zero.",
+      "sourceRef": "synthetic-fixture://PF-PROT-001/MEAS-DSP-CAPACITY"
+    }
+  }
+}

@@ -1,0 +1,272 @@
+{
+  "schemaVersion": "s1.0.0",
+  "id": "COL-FEEDSTOCK",
+  "entity": "dataset_collection",
+  "dataClass": "synthetic_demo",
+  "validatedIndustrialBenchmark": false,
+  "supportsProcessAuthority": false,
+  "campaignId": "PF-PROT-001",
+  "lots": [
+    {
+      "schemaVersion": "s1.0.0",
+      "id": "FS-LOT-DEMO-001",
+      "entity": "feedstock_lot",
+      "dataClass": "synthetic_demo",
+      "validatedIndustrialBenchmark": false,
+      "supportsProcessAuthority": false,
+      "campaignId": "PF-PROT-001",
+      "materialName": "Synthetic demo carbon-source placeholder",
+      "scenarioRelevance": [
+        "D"
+      ],
+      "assays": [
+        {
+          "schemaVersion": "s1.0.0",
+          "id": "MEAS-FS-LOT-DEMO-001-substrate_mass_fraction",
+          "entity": "measurement",
+          "dataClass": "synthetic_demo",
+          "validatedIndustrialBenchmark": false,
+          "supportsProcessAuthority": false,
+          "campaignId": "PF-PROT-001",
+          "vesselId": null,
+          "batchRunId": null,
+          "lotId": "FS-LOT-DEMO-001",
+          "scenarioId": null,
+          "quantityKind": "substrate_mass_fraction",
+          "quantity": {
+            "value": 510,
+            "valueKind": "recorded_observation",
+            "qualityStatus": "synthetic_unvalidated",
+            "unit": "g/kg",
+            "canonicalUnit": "g/kg",
+            "basis": "lot_certificate",
+            "sourceRef": "synthetic-fixture://PF-PROT-001/MEAS-FS-LOT-DEMO-001-substrate_mass_fraction",
+            "dataClass": "synthetic_demo"
+          },
+          "evidence": {
+            "schemaVersion": "s1.0.0",
+            "id": "EV-FS-LOT-DEMO-001-substrate_mass_fraction",
+            "entity": "evidence_record",
+            "dataClass": "synthetic_demo",
+            "validatedIndustrialBenchmark": false,
+            "supportsProcessAuthority": false,
+            "subjectType": "measurement",
+            "subjectId": "MEAS-FS-LOT-DEMO-001-substrate_mass_fraction",
+            "statement": "Synthetic demo value for substrate_mass_fraction. Not a validated industrial benchmark.",
+            "sourceRef": "synthetic-fixture://PF-PROT-001/MEAS-FS-LOT-DEMO-001-substrate_mass_fraction"
+          }
+        },
+        {
+          "schemaVersion": "s1.0.0",
+          "id": "MEAS-FS-LOT-DEMO-001-moisture_fraction",
+          "entity": "measurement",
+          "dataClass": "synthetic_demo",
+          "validatedIndustrialBenchmark": false,
+          "supportsProcessAuthority": false,
+          "campaignId": "PF-PROT-001",
+          "vesselId": null,
+          "batchRunId": null,
+          "lotId": "FS-LOT-DEMO-001",
+          "scenarioId": null,
+          "quantityKind": "moisture_fraction",
+          "quantity": {
+            "value": 0.08,
+            "valueKind": "recorded_observation",
+            "qualityStatus": "synthetic_unvalidated",
+            "unit": "1",
+            "canonicalUnit": "1",
+            "basis": "lot_certificate",
+            "sourceRef": "synthetic-fixture://PF-PROT-001/MEAS-FS-LOT-DEMO-001-moisture_fraction",
+            "dataClass": "synthetic_demo"
+          },
+          "evidence": {
+            "schemaVersion": "s1.0.0",
+            "id": "EV-FS-LOT-DEMO-001-moisture_fraction",
+            "entity": "evidence_record",
+            "dataClass": "synthetic_demo",
+            "validatedIndustrialBenchmark": false,
+            "supportsProcessAuthority": false,
+            "subjectType": "measurement",
+            "subjectId": "MEAS-FS-LOT-DEMO-001-moisture_fraction",
+            "statement": "Synthetic demo value for moisture_fraction. Not a validated industrial benchmark.",
+            "sourceRef": "synthetic-fixture://PF-PROT-001/MEAS-FS-LOT-DEMO-001-moisture_fraction"
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": "s1.0.0",
+      "id": "FS-LOT-DEMO-002",
+      "entity": "feedstock_lot",
+      "dataClass": "synthetic_demo",
+      "validatedIndustrialBenchmark": false,
+      "supportsProcessAuthority": false,
+      "campaignId": "PF-PROT-001",
+      "materialName": "Synthetic demo carbon-source placeholder",
+      "scenarioRelevance": [
+        "D"
+      ],
+      "assays": [
+        {
+          "schemaVersion": "s1.0.0",
+          "id": "MEAS-FS-LOT-DEMO-002-substrate_mass_fraction",
+          "entity": "measurement",
+          "dataClass": "synthetic_demo",
+          "validatedIndustrialBenchmark": false,
+          "supportsProcessAuthority": false,
+          "campaignId": "PF-PROT-001",
+          "vesselId": null,
+          "batchRunId": null,
+          "lotId": "FS-LOT-DEMO-002",
+          "scenarioId": null,
+          "quantityKind": "substrate_mass_fraction",
+          "quantity": {
+            "value": 470,
+            "valueKind": "recorded_observation",
+            "qualityStatus": "synthetic_unvalidated",
+            "unit": "g/kg",
+            "canonicalUnit": "g/kg",
+            "basis": "lot_certificate",
+            "sourceRef": "synthetic-fixture://PF-PROT-001/MEAS-FS-LOT-DEMO-002-substrate_mass_fraction",
+            "dataClass": "synthetic_demo"
+          },
+          "evidence": {
+            "schemaVersion": "s1.0.0",
+            "id": "EV-FS-LOT-DEMO-002-substrate_mass_fraction",
+            "entity": "evidence_record",
+            "dataClass": "synthetic_demo",
+            "validatedIndustrialBenchmark": false,
+            "supportsProcessAuthority": false,
+            "subjectType": "measurement",
+            "subjectId": "MEAS-FS-LOT-DEMO-002-substrate_mass_fraction",
+            "statement": "Synthetic demo value for substrate_mass_fraction. Not a validated industrial benchmark.",
+            "sourceRef": "synthetic-fixture://PF-PROT-001/MEAS-FS-LOT-DEMO-002-substrate_mass_fraction"
+          }
+        },
+        {
+          "schemaVersion": "s1.0.0",
+          "id": "MEAS-FS-LOT-DEMO-002-moisture_fraction",
+          "entity": "measurement",
+          "dataClass": "synthetic_demo",
+          "validatedIndustrialBenchmark": false,
+          "supportsProcessAuthority": false,
+          "campaignId": "PF-PROT-001",
+          "vesselId": null,
+          "batchRunId": null,
+          "lotId": "FS-LOT-DEMO-002",
+          "scenarioId": null,
+          "quantityKind": "moisture_fraction",
+          "quantity": {
+            "value": 0.1,
+            "valueKind": "recorded_observation",
+            "qualityStatus": "synthetic_unvalidated",
+            "unit": "1",
+            "canonicalUnit": "1",
+            "basis": "lot_certificate",
+            "sourceRef": "synthetic-fixture://PF-PROT-001/MEAS-FS-LOT-DEMO-002-moisture_fraction",
+            "dataClass": "synthetic_demo"
+          },
+          "evidence": {
+            "schemaVersion": "s1.0.0",
+            "id": "EV-FS-LOT-DEMO-002-moisture_fraction",
+            "entity": "evidence_record",
+            "dataClass": "synthetic_demo",
+            "validatedIndustrialBenchmark": false,
+            "supportsProcessAuthority": false,
+            "subjectType": "measurement",
+            "subjectId": "MEAS-FS-LOT-DEMO-002-moisture_fraction",
+            "statement": "Synthetic demo value for moisture_fraction. Not a validated industrial benchmark.",
+            "sourceRef": "synthetic-fixture://PF-PROT-001/MEAS-FS-LOT-DEMO-002-moisture_fraction"
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": "s1.0.0",
+      "id": "FS-LOT-DEMO-003",
+      "entity": "feedstock_lot",
+      "dataClass": "synthetic_demo",
+      "validatedIndustrialBenchmark": false,
+      "supportsProcessAuthority": false,
+      "campaignId": "PF-PROT-001",
+      "materialName": "Synthetic demo carbon-source placeholder",
+      "scenarioRelevance": [
+        "D"
+      ],
+      "assays": [
+        {
+          "schemaVersion": "s1.0.0",
+          "id": "MEAS-FS-LOT-DEMO-003-substrate_mass_fraction",
+          "entity": "measurement",
+          "dataClass": "synthetic_demo",
+          "validatedIndustrialBenchmark": false,
+          "supportsProcessAuthority": false,
+          "campaignId": "PF-PROT-001",
+          "vesselId": null,
+          "batchRunId": null,
+          "lotId": "FS-LOT-DEMO-003",
+          "scenarioId": null,
+          "quantityKind": "substrate_mass_fraction",
+          "quantity": {
+            "value": 540,
+            "valueKind": "recorded_observation",
+            "qualityStatus": "synthetic_unvalidated",
+            "unit": "g/kg",
+            "canonicalUnit": "g/kg",
+            "basis": "lot_certificate",
+            "sourceRef": "synthetic-fixture://PF-PROT-001/MEAS-FS-LOT-DEMO-003-substrate_mass_fraction",
+            "dataClass": "synthetic_demo"
+          },
+          "evidence": {
+            "schemaVersion": "s1.0.0",
+            "id": "EV-FS-LOT-DEMO-003-substrate_mass_fraction",
+            "entity": "evidence_record",
+            "dataClass": "synthetic_demo",
+            "validatedIndustrialBenchmark": false,
+            "supportsProcessAuthority": false,
+            "subjectType": "measurement",
+            "subjectId": "MEAS-FS-LOT-DEMO-003-substrate_mass_fraction",
+            "statement": "Synthetic demo value for substrate_mass_fraction. Not a validated industrial benchmark.",
+            "sourceRef": "synthetic-fixture://PF-PROT-001/MEAS-FS-LOT-DEMO-003-substrate_mass_fraction"
+          }
+        },
+        {
+          "schemaVersion": "s1.0.0",
+          "id": "MEAS-FS-LOT-DEMO-003-moisture_fraction",
+          "entity": "measurement",
+          "dataClass": "synthetic_demo",
+          "validatedIndustrialBenchmark": false,
+          "supportsProcessAuthority": false,
+          "campaignId": "PF-PROT-001",
+          "vesselId": null,
+          "batchRunId": null,
+          "lotId": "FS-LOT-DEMO-003",
+          "scenarioId": null,
+          "quantityKind": "moisture_fraction",
+          "quantity": {
+            "value": 0.07,
+            "valueKind": "recorded_observation",
+            "qualityStatus": "synthetic_unvalidated",
+            "unit": "1",
+            "canonicalUnit": "1",
+            "basis": "lot_certificate",
+            "sourceRef": "synthetic-fixture://PF-PROT-001/MEAS-FS-LOT-DEMO-003-moisture_fraction",
+            "dataClass": "synthetic_demo"
+          },
+          "evidence": {
+            "schemaVersion": "s1.0.0",
+            "id": "EV-FS-LOT-DEMO-003-moisture_fraction",
+            "entity": "evidence_record",
+            "dataClass": "synthetic_demo",
+            "validatedIndustrialBenchmark": false,
+            "supportsProcessAuthority": false,
+            "subjectType": "measurement",
+            "subjectId": "MEAS-FS-LOT-DEMO-003-moisture_fraction",
+            "statement": "Synthetic demo value for moisture_fraction. Not a validated industrial benchmark.",
+            "sourceRef": "synthetic-fixture://PF-PROT-001/MEAS-FS-LOT-DEMO-003-moisture_fraction"
+          }
+        }
+      ]
+    }
+  ]
+}

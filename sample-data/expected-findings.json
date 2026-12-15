@@ -1,0 +1,142 @@
+{
+  "schemaVersion": "s1.0.0",
+  "id": "ORACLE-FILE-S1",
+  "entity": "expected_findings_file",
+  "dataClass": "synthetic_demo",
+  "validatedIndustrialBenchmark": false,
+  "supportsProcessAuthority": false,
+  "testOnly": true,
+  "isolatedFromDomainEvidence": true,
+  "findings": [
+    {
+      "schemaVersion": "s1.0.0",
+      "id": "ORACLE-A",
+      "entity": "expected_finding",
+      "dataClass": "synthetic_demo",
+      "validatedIndustrialBenchmark": false,
+      "supportsProcessAuthority": false,
+      "testOnly": true,
+      "scenarioId": "A",
+      "title": "Complete baseline evidence",
+      "scopeDimensionIds": [
+        "DIM-MIXING",
+        "DIM-OXYGEN",
+        "DIM-HEAT",
+        "DIM-ACTIVITY"
+      ],
+      "expectedReadiness": "READY_FOR_ENGINEERING_REVIEW",
+      "expectedEvidenceGaps": [],
+      "expectedCalculationExecution": "not_calculated",
+      "calculationIds": [
+        "specific_power_input",
+        "impeller_tip_speed",
+        "volumetric_mass_transfer_coefficient",
+        "oxygen_transfer_rate",
+        "oxygen_uptake_rate",
+        "volumetric_productivity",
+        "fermentation_yield",
+        "batch_variability",
+        "heat_removal_comparison"
+      ],
+      "authority": "none",
+      "note": "Scoped mixing, oxygen, heat, and activity slots are populated. Calculation execution remains not_calculated. This label has no process authority."
+    },
+    {
+      "schemaVersion": "s1.0.0",
+      "id": "ORACLE-B",
+      "entity": "expected_finding",
+      "dataClass": "synthetic_demo",
+      "validatedIndustrialBenchmark": false,
+      "supportsProcessAuthority": false,
+      "testOnly": true,
+      "scenarioId": "B",
+      "title": "Missing target kLa and OTR evidence",
+      "scopeDimensionIds": [
+        "DIM-OXYGEN"
+      ],
+      "expectedReadiness": "INSUFFICIENT_EVIDENCE",
+      "expectedEvidenceGaps": [
+        "volumetric_mass_transfer_coefficient",
+        "oxygen_transfer_rate"
+      ],
+      "expectedCalculationExecution": "not_calculated",
+      "calculationIds": [
+        "specific_power_input",
+        "impeller_tip_speed",
+        "volumetric_mass_transfer_coefficient",
+        "oxygen_transfer_rate",
+        "oxygen_uptake_rate",
+        "volumetric_productivity",
+        "fermentation_yield",
+        "batch_variability",
+        "heat_removal_comparison"
+      ],
+      "authority": "none",
+      "note": "Manufacturing target slice B stores explicit nulls for kLa and OTR. The oxygen-transfer question has no target evidence to review."
+    },
+    {
+      "schemaVersion": "s1.0.0",
+      "id": "ORACLE-C",
+      "entity": "expected_finding",
+      "dataClass": "synthetic_demo",
+      "validatedIndustrialBenchmark": false,
+      "supportsProcessAuthority": false,
+      "testOnly": true,
+      "scenarioId": "C",
+      "title": "Missing target cooling duty",
+      "scopeDimensionIds": [
+        "DIM-HEAT"
+      ],
+      "expectedReadiness": "INSUFFICIENT_EVIDENCE",
+      "expectedEvidenceGaps": [
+        "cooling_duty"
+      ],
+      "expectedCalculationExecution": "not_calculated",
+      "calculationIds": [
+        "specific_power_input",
+        "impeller_tip_speed",
+        "volumetric_mass_transfer_coefficient",
+        "oxygen_transfer_rate",
+        "oxygen_uptake_rate",
+        "volumetric_productivity",
+        "fermentation_yield",
+        "batch_variability",
+        "heat_removal_comparison"
+      ],
+      "authority": "none",
+      "note": "Manufacturing target slice C stores an explicit null for cooling duty. The heat-removal question has no target duty to review."
+    },
+    {
+      "schemaVersion": "s1.0.0",
+      "id": "ORACLE-D",
+      "entity": "expected_finding",
+      "dataClass": "synthetic_demo",
+      "validatedIndustrialBenchmark": false,
+      "supportsProcessAuthority": false,
+      "testOnly": true,
+      "scenarioId": "D",
+      "title": "Feedstock lot variability and incomplete downstream capacity",
+      "scopeDimensionIds": [
+        "DIM-MATERIALS"
+      ],
+      "expectedReadiness": "CONDITIONAL",
+      "expectedEvidenceGaps": [
+        "downstream_processing_capacity"
+      ],
+      "expectedCalculationExecution": "not_calculated",
+      "calculationIds": [
+        "specific_power_input",
+        "impeller_tip_speed",
+        "volumetric_mass_transfer_coefficient",
+        "oxygen_transfer_rate",
+        "oxygen_uptake_rate",
+        "volumetric_productivity",
+        "fermentation_yield",
+        "batch_variability",
+        "heat_removal_comparison"
+      ],
+      "authority": "none",
+      "note": "Three feedstock assays differ, so lot evidence exists. Downstream processing capacity is null, so the materials scope stays conditional."
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.scalegate.local/s1/performance-result.schema.json",
+  "$comment": "S1 performance results stay not_calculated. The assay lock is U/mL. Mass conversion is null.",
+  "title": "Performance result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "entity",
+    "dataClass",
+    "validatedIndustrialBenchmark",
+    "supportsProcessAuthority",
+    "campaignId",
+    "batchRunId",
+    "calculationId",
+    "status",
+    "reasonCode",
+    "formulaVersion",
+    "inputMeasurementIds",
+    "primaryAssayUnit",
+    "resultValue",
+    "resultUnit",
+    "massConcentrationValue",
+    "massConcentrationUnit",
+    "conversionFactor"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "s1.0.0" },
+    "id": { "type": "string", "minLength": 3 },
+    "entity": { "const": "performance_result" },
+    "dataClass": { "const": "synthetic_demo" },
+    "validatedIndustrialBenchmark": { "const": false },
+    "supportsProcessAuthority": { "const": false },
+    "campaignId": { "type": "string", "minLength": 3 },
+    "batchRunId": { "type": "string", "minLength": 3 },
+    "calculationId": {
+      "enum": [
+        "specific_power_input",
+        "impeller_tip_speed",
+        "volumetric_mass_transfer_coefficient",
+        "oxygen_transfer_rate",
+        "oxygen_uptake_rate",
+        "volumetric_productivity",
+        "fermentation_yield",
+        "batch_variability",
+        "heat_removal_comparison"
+      ]
+    },
+    "status": { "const": "not_calculated" },
+    "reasonCode": { "const": "engine_out_of_scope" },
+    "formulaVersion": { "const": "s2-not-executed" },
+    "inputMeasurementIds": { "type": "array", "items": { "type": "string" }, "maxItems": 0 },
+    "primaryAssayUnit": { "const": "U/mL" },
+    "resultValue": { "type": "null" },
+    "resultUnit": { "type": "string", "minLength": 1 },
+    "massConcentrationValue": { "type": "null" },
+    "massConcentrationUnit": { "const": "g/L" },
+    "conversionFactor": { "type": "null" }
+  }
+}

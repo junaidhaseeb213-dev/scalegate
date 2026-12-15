@@ -5,7 +5,8 @@
   "license": "MIT",
   "private": true,
   "scripts": {
-    "lint": "eslint src/**/*"
+    "lint": "eslint src/**/*",
+    "test": "node --test tests/structural-validation/schemaIntegrity.test.js tests/unit-consistency/unitAndDimensional.test.js tests/scenario-integrity/scenariosAndRules.test.js"
   },
   "devDependencies": {
     "eslint": "^8.56.0",

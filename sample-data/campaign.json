@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "s1.0.0",
+  "id": "PF-PROT-001",
+  "entity": "campaign",
+  "dataClass": "synthetic_demo",
+  "validatedIndustrialBenchmark": false,
+  "supportsProcessAuthority": false,
+  "title": "Synthetic demo precision-fermentation scale-up assessment PF-PROT-001",
+  "hostProductId": "HP-DEMO-PF-PROT-001",
+  "hostId": "HOST-DEMO-BS-001",
+  "productId": "PROD-DEMO-PROT-001",
+  "strainId": "DEMO-BS-PROT-01",
+  "cultureMode": "aerobic_submerged_fed_batch",
+  "primaryAssayBasis": "enzyme_activity",
+  "primaryAssayUnit": "U/mL",
+  "massConcentrationUnit": "g/L",
+  "massToActivityConversionFactor": null,
+  "contextVesselId": "VES-LAB-005L",
+  "sourceVesselId": "VES-PILOT-500L",
+  "targetVesselId": "VES-MFG-10000L",
+  "designBasisId": "DB-DEMO-PF-PROT-001",
+  "nominalNameplateQuotient": {
+    "value": 20,
+    "unit": "m3/m3",
+    "basis": "nominal_nameplate",
+    "dataClass": "synthetic_demo",
+    "note": "Quotient of synthetic nominal nameplate volumes in cubic metres. It is a label ratio, not a working-volume ratio and not a scale-up criterion."
+  }
+}

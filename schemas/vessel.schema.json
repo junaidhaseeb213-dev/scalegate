@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.scalegate.local/s1/vessel.schema.json",
+  "$comment": "Vessel fixture. nominalVolumeLitres is a synthetic demo label, not a qualified nameplate.",
+  "title": "Vessel",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "entity",
+    "dataClass",
+    "validatedIndustrialBenchmark",
+    "supportsProcessAuthority",
+    "campaignId",
+    "role",
+    "nominalVolumeLitres",
+    "assumption",
+    "measurements"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "s1.0.0" },
+    "id": { "type": "string", "minLength": 3 },
+    "entity": { "const": "vessel" },
+    "dataClass": { "const": "synthetic_demo" },
+    "validatedIndustrialBenchmark": { "const": false },
+    "supportsProcessAuthority": { "const": false },
+    "campaignId": { "const": "PF-PROT-001" },
+    "role": {
+      "enum": ["laboratory_context", "pilot_source", "manufacturing_target"]
+    },
+    "nominalVolumeLitres": { "type": "number", "exclusiveMinimum": 0 },
+    "assumption": { "const": true },
+    "measurements": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "measurement.schema.json" }
+    }
+  }
+}

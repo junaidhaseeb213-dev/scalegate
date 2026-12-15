@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.scalegate.local/s1/batch-run.schema.json",
+  "$comment": "Batch run with evidence measurements and not_calculated performance stubs.",
+  "title": "Batch run",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "entity",
+    "dataClass",
+    "validatedIndustrialBenchmark",
+    "supportsProcessAuthority",
+    "campaignId",
+    "vesselId",
+    "feedstockLotId",
+    "runRole",
+    "comparabilityGroup",
+    "startedAt",
+    "endedAt",
+    "measurements",
+    "performanceResults"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "s1.0.0" },
+    "id": { "type": "string", "minLength": 3 },
+    "entity": { "const": "batch_run" },
+    "dataClass": { "const": "synthetic_demo" },
+    "validatedIndustrialBenchmark": { "const": false },
+    "supportsProcessAuthority": { "const": false },
+    "campaignId": { "const": "PF-PROT-001" },
+    "vesselId": { "type": "string", "minLength": 3 },
+    "feedstockLotId": { "type": "string", "minLength": 3 },
+    "runRole": { "enum": ["laboratory_context", "comparable_pilot"] },
+    "comparabilityGroup": { "type": ["string", "null"] },
+    "startedAt": { "type": "null" },
+    "endedAt": { "type": "null" },
+    "measurements": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "measurement.schema.json" }
+    },
+    "performanceResults": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": { "$ref": "performance-result.schema.json" }
+    }
+  }
+}
