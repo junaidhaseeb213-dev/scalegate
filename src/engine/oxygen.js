@@ -6,6 +6,7 @@
 // Inputs are not modified.
 
 import { OXYGEN_MOLAR_MASS_KG_PER_MOL, convertUsingMolarMass, normalizeQuantity } from '../domain/units.js';
+import { ambiguityCodes, ambiguityLimitation, resolveMeasurementList } from './measurementSelection.js';
 
 const SCHEMA_VERSION = '2.0.0';
 const FORMULA_VERSION = '2.0.0';
@@ -564,27 +565,64 @@ function quantityFromMeasurement(measurement) {
   };
 }
 
-/** Evaluate OXY-01, OXY-02, and OXY-03 from one measurement list. Reported slots stay beside the results. */
-export function evaluateOxygenEvidence(measurements, contextId = 'unscoped') {
-  const byKind = new Map();
-  for (const measurement of measurements || []) {
-    if (measurement && typeof measurement.quantityKind === 'string' && !byKind.has(measurement.quantityKind)) {
-      byKind.set(measurement.quantityKind, quantityFromMeasurement(measurement));
-    }
-  }
-  const reportedOxygenTransferRate = byKind.get('oxygen_transfer_rate') || null;
-  const reportedOxygenUptakeRate = byKind.get('oxygen_uptake_rate') || null;
-  const oxygenTransferRate = evaluateOxygenTransferRate({
-    volumetric_mass_transfer_coefficient: byKind.get('volumetric_mass_transfer_coefficient') || null,
-    oxygen_saturation_concentration: byKind.get('oxygen_saturation_concentration') || null,
-    dissolved_oxygen_concentration: byKind.get('dissolved_oxygen_concentration') || null,
-    reported_oxygen_transfer_rate: reportedOxygenTransferRate
-  }, contextId);
-  const oxygenUptakeRate = evaluateOxygenUptakeRate({
-    specific_oxygen_uptake_rate: byKind.get('specific_oxygen_uptake_rate') || null,
-    biomass_concentration: byKind.get('biomass_concentration') || null,
-    reported_oxygen_uptake_rate: reportedOxygenUptakeRate
-  }, contextId);
+const OXYGEN_TRANSFER_KINDS = [
+  'volumetric_mass_transfer_coefficient',
+  'oxygen_saturation_concentration',
+  'dissolved_oxygen_concentration',
+  'oxygen_transfer_rate'
+];
+
+const OXYGEN_UPTAKE_KINDS = [
+  'specific_oxygen_uptake_rate',
+  'biomass_concentration',
+  'oxygen_uptake_rate'
+];
+
+function resolvedQuantity(measurements, kind, contextId, selections) {
+  const resolved = resolveMeasurementList(measurements, kind, contextId, selections);
+  return {
+    kind,
+    ...resolved,
+    quantity: resolved.measurement ? quantityFromMeasurement(resolved.measurement) : null
+  };
+}
+
+function ambiguousOxygenResult(formulaId, contextId, limitation, hits) {
+  const candidateIds = hits.flatMap((hit) => hit.candidateIds);
+  return blocked(formulaId, null, contextId, {}, [limitation], 'invalid_inputs', ambiguityCodes(candidateIds), [
+    ...hits.map((hit) => ambiguityLimitation(hit.kind, hit.candidateIds))
+  ]);
+}
+
+/**
+ * Evaluate OXY-01, OXY-02, and OXY-03 from one measurement list.
+ * Duplicate kinds stay unresolved unless evaluationSelections names one measurement id.
+ * A reported slot stays beside the formula and is not copied into the result value.
+ */
+export function evaluateOxygenEvidence(measurements, contextId = 'unscoped', selections = {}) {
+  const transferHits = OXYGEN_TRANSFER_KINDS.map((kind) => resolvedQuantity(measurements, kind, contextId, selections));
+  const uptakeHits = OXYGEN_UPTAKE_KINDS.map((kind) => resolvedQuantity(measurements, kind, contextId, selections));
+  const ambiguousTransfer = transferHits.filter((hit) => hit.ambiguous);
+  const ambiguousUptake = uptakeHits.filter((hit) => hit.ambiguous);
+  const quantityFor = (hits, kind) => {
+    const hit = hits.find((item) => item.kind === kind);
+    return hit ? hit.quantity : null;
+  };
+  const oxygenTransferRate = ambiguousTransfer.length > 0
+    ? ambiguousOxygenResult('oxygen_transfer_rate', contextId, OTR_LIMITATION, ambiguousTransfer)
+    : evaluateOxygenTransferRate({
+      volumetric_mass_transfer_coefficient: quantityFor(transferHits, 'volumetric_mass_transfer_coefficient'),
+      oxygen_saturation_concentration: quantityFor(transferHits, 'oxygen_saturation_concentration'),
+      dissolved_oxygen_concentration: quantityFor(transferHits, 'dissolved_oxygen_concentration'),
+      reported_oxygen_transfer_rate: quantityFor(transferHits, 'oxygen_transfer_rate')
+    }, contextId);
+  const oxygenUptakeRate = ambiguousUptake.length > 0
+    ? ambiguousOxygenResult('oxygen_uptake_rate', contextId, OUR_LIMITATION, ambiguousUptake)
+    : evaluateOxygenUptakeRate({
+      specific_oxygen_uptake_rate: quantityFor(uptakeHits, 'specific_oxygen_uptake_rate'),
+      biomass_concentration: quantityFor(uptakeHits, 'biomass_concentration'),
+      reported_oxygen_uptake_rate: quantityFor(uptakeHits, 'oxygen_uptake_rate')
+    }, contextId);
   const balance = evaluateDissolvedOxygenBalance({
     oxygen_transfer_rate: oxygenTransferRate,
     oxygen_uptake_rate: oxygenUptakeRate
@@ -594,7 +632,7 @@ export function evaluateOxygenEvidence(measurements, contextId = 'unscoped') {
     oxygenUptakeRate,
     dissolvedOxygenBalance: balance.derivative,
     arithmeticComparison: balance.arithmeticComparison,
-    reportedOxygenTransferRate,
-    reportedOxygenUptakeRate
+    reportedOxygenTransferRate: quantityFor(transferHits, 'oxygen_transfer_rate'),
+    reportedOxygenUptakeRate: quantityFor(uptakeHits, 'oxygen_uptake_rate')
   };
 }

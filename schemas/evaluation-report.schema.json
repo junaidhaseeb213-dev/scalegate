@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.scalegate.local/s2/evaluation-report.schema.json",
-  "$comment": "S2.0 report. Each result uses the engine-result contract: resultId, formulaId, formulaVersion, contextId, status, value, canonicalUnit, inputs, sourceRefs, assumptions, limitations, uncertainty, diagnosticCodes, inputFingerprint, and dataClass synthetic_demo.",
+  "$comment": "S2 evaluation report. Orchestration fields, comparisons, and evidence coverage are required. Each result uses the engine-result contract. synthetic_demo records have no process authority.",
   "title": "Evaluation report",
   "type": "object",
   "additionalProperties": false,
@@ -9,7 +9,13 @@
     "schemaVersion",
     "dataClass",
     "contextId",
+    "engineVersion",
+    "inputFingerprint",
+    "nonAuthorityStatement",
+    "humanReviewDisposition",
     "results",
+    "comparisons",
+    "evidenceCoverage",
     "diagnostics"
   ],
   "properties": {
@@ -17,7 +23,7 @@
     "dataClass": { "const": "synthetic_demo" },
     "contextId": { "type": "string", "minLength": 1 },
     "engineVersion": { "const": "2.0.0" },
-    "inputFingerprint": { "type": "string", "minLength": 64 },
+    "inputFingerprint": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
     "nonAuthorityStatement": { "type": "string", "minLength": 1 },
     "humanReviewDisposition": { "const": "pending_human_review" },
     "results": {
@@ -41,8 +47,11 @@
         }
       }
     },
-    "comparisons": { "type": "object" },
-    "evidenceCoverage": { "type": "array" },
+    "comparisons": { "$ref": "#/$defs/comparisons" },
+    "evidenceCoverage": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/coverageDimension" }
+    },
     "engineeringCompatibility": { "type": "object" },
     "feedstockSpread": { "type": ["object", "null"] },
     "diagnostics": {
@@ -57,6 +66,151 @@
           "message": { "type": "string", "minLength": 1 },
           "severity": { "enum": ["error", "warning", "info"] }
         }
+      }
+    }
+  },
+  "$defs": {
+    "comparisonSide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "normalizedValue", "canonicalUnit", "quantityKind", "basis", "sourceRef"],
+      "properties": {
+        "value": { "type": ["number", "null"] },
+        "unit": { "type": ["string", "null"] },
+        "normalizedValue": { "type": ["number", "null"] },
+        "canonicalUnit": { "type": ["string", "null"] },
+        "quantityKind": { "type": ["string", "null"] },
+        "basis": { "type": ["string", "null"] },
+        "sourceRef": { "type": ["string", "null"] }
+      }
+    },
+    "quantityComparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "delta",
+        "ratio",
+        "relativeChangePct",
+        "ratioStatus",
+        "ratioReason",
+        "canonicalUnit",
+        "dimension",
+        "diagnosticCodes",
+        "source",
+        "target",
+        "assumptions"
+      ],
+      "properties": {
+        "status": { "type": "string", "minLength": 1 },
+        "delta": { "type": ["number", "null"] },
+        "ratio": { "type": ["number", "null"] },
+        "relativeChangePct": { "type": ["number", "null"] },
+        "ratioStatus": { "type": "string" },
+        "ratioReason": { "type": ["string", "null"] },
+        "canonicalUnit": { "type": ["string", "null"] },
+        "dimension": { "type": ["string", "null"] },
+        "diagnosticCodes": { "type": "array", "items": { "type": "string" } },
+        "source": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "value": { "type": ["number", "null"] },
+            "unit": { "type": ["string", "null"] },
+            "normalizedValue": { "type": ["number", "null"] },
+            "canonicalUnit": { "type": ["string", "null"] },
+            "quantityKind": { "type": ["string", "null"] },
+            "basis": { "type": ["string", "null"] },
+            "sourceRef": { "type": ["string", "null"] }
+          }
+        },
+        "target": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "value": { "type": ["number", "null"] },
+            "unit": { "type": ["string", "null"] },
+            "normalizedValue": { "type": ["number", "null"] },
+            "canonicalUnit": { "type": ["string", "null"] },
+            "quantityKind": { "type": ["string", "null"] },
+            "basis": { "type": ["string", "null"] },
+            "sourceRef": { "type": ["string", "null"] }
+          }
+        },
+        "assumptions": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "comparisons": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nameplateQuotient", "workingVolume", "nominalVolume", "impellerPower", "specificPower", "tipSpeed"],
+      "properties": {
+        "nameplateQuotient": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["value", "unit", "basis", "role", "isWorkingVolumeComparison", "isCriterion"],
+          "properties": {
+            "value": { "type": ["number", "null"] },
+            "unit": { "type": ["string", "null"] },
+            "basis": { "type": ["string", "null"] },
+            "role": { "const": "label_ratio" },
+            "isWorkingVolumeComparison": { "const": false },
+            "isCriterion": { "const": false }
+          }
+        },
+        "workingVolume": { "$ref": "#/$defs/quantityComparison" },
+        "nominalVolume": { "$ref": "#/$defs/quantityComparison" },
+        "impellerPower": { "$ref": "#/$defs/quantityComparison" },
+        "specificPower": { "$ref": "#/$defs/quantityComparison" },
+        "tipSpeed": { "$ref": "#/$defs/quantityComparison" }
+      }
+    },
+    "coverageGap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dimension", "field", "formulaId", "evidenceId", "reason"],
+      "properties": {
+        "dimension": { "type": "string", "minLength": 1 },
+        "field": { "type": "string", "minLength": 1 },
+        "formulaId": { "type": ["string", "null"] },
+        "evidenceId": { "type": ["string", "null"] },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "coverageItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dimension", "field", "formulaId", "evidenceId", "coverage", "reason"],
+      "properties": {
+        "dimension": { "type": "string", "minLength": 1 },
+        "field": { "type": "string", "minLength": 1 },
+        "formulaId": { "type": ["string", "null"] },
+        "evidenceId": { "type": ["string", "null"] },
+        "coverage": { "enum": ["present_usable", "missing", "invalid", "incompatible", "not_applicable"] },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "coverageDimension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dimension", "applicableDenominator", "counts", "gaps", "items"],
+      "properties": {
+        "dimension": { "type": "string", "minLength": 1 },
+        "applicableDenominator": { "type": "integer", "minimum": 0 },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["present_usable", "missing", "invalid", "incompatible", "not_applicable"],
+          "properties": {
+            "present_usable": { "type": "integer", "minimum": 0 },
+            "missing": { "type": "integer", "minimum": 0 },
+            "invalid": { "type": "integer", "minimum": 0 },
+            "incompatible": { "type": "integer", "minimum": 0 },
+            "not_applicable": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "gaps": { "type": "array", "items": { "$ref": "#/$defs/coverageGap" } },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/coverageItem" } }
       }
     }
   }

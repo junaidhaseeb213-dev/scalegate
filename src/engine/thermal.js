@@ -5,6 +5,7 @@
 
 import { normalizeTypedQuantity } from '../domain/basis.js';
 import { normalizeQuantity } from '../domain/units.js';
+import { ambiguityCodes, ambiguityLimitation, resolveMeasurementList } from './measurementSelection.js';
 
 const SCHEMA_VERSION = '2.0.0';
 const FORMULA_VERSION = '2.0.0';
@@ -382,8 +383,7 @@ export function evaluateHeatRemovalComparison(inputs = {}, contextId = 'unscoped
   return { modelDuty, documentedCapacity, thermalDifference };
 }
 
-function reportedCooling(record) {
-  const measurement = (record.measurements || []).find((item) => item.quantityKind === 'cooling_duty');
+function coolingQuantity(measurement) {
   if (!measurement || !measurement.quantity) {
     return null;
   }
@@ -396,13 +396,35 @@ function reportedCooling(record) {
   };
 }
 
-/** Read one vessel or manufacturing slice without inventing U, area, LMTD, or process demand. */
-export function evaluateThermalEvidence(record, contextId = 'unscoped') {
-  return evaluateHeatRemovalComparison({
+/**
+ * Read one vessel or manufacturing slice without inventing U, area, LMTD, or process demand.
+ * vessel_duty cooling stays reported evidence. It is not copied onto rated_duty.
+ * Two cooling_duty rows without an explicit id block the difference and leave the model unselected.
+ */
+export function evaluateThermalEvidence(record, contextId = 'unscoped', selections = {}) {
+  const resolvedContext = contextId || (record && record.id) || 'unscoped';
+  const cooling = resolveMeasurementList(record && record.measurements, 'cooling_duty', resolvedContext, selections);
+  const comparison = evaluateHeatRemovalComparison({
     overall_heat_transfer_coefficient: null,
     heat_transfer_area: null,
     delta_T_lm: null,
     process_demand: null,
-    reported_cooling_duty: reportedCooling(record)
-  }, contextId || record.id);
+    reported_cooling_duty: cooling.ambiguous ? null : coolingQuantity(cooling.measurement)
+  }, resolvedContext);
+  if (!cooling.ambiguous) {
+    return comparison;
+  }
+  return {
+    modelDuty: comparison.modelDuty,
+    documentedCapacity: null,
+    thermalDifference: blocked(
+      resolvedContext,
+      {},
+      [DIFFERENCE_LIMITATION],
+      'invalid_inputs',
+      ambiguityCodes(cooling.candidateIds),
+      `s2-0-${FORMULA_ID}-difference-${resolvedContext}`,
+      [ambiguityLimitation('cooling_duty', cooling.candidateIds), 'vessel_duty is reported evidence. It is not coerced into rated_duty.']
+    )
+  };
 }

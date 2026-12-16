@@ -4,6 +4,8 @@
 // BIO-01, BIO-02, and BIO-03 evaluate in performance.js.
 // THERM-01 evaluates in thermal.js.
 
+import { createHash } from 'node:crypto';
+
 import { evaluateImpellerTipSpeed, evaluateSpecificPowerInput } from './mechanical.js';
 import {
   evaluateBatchVariability,
@@ -134,33 +136,40 @@ export function getFormula(formulaId) {
   return entry ? structuredClone(entry) : null;
 }
 
-function fingerprintInputs(inputs) {
-  const source = inputs && typeof inputs === 'object' ? inputs : {};
-  const body = Object.keys(source).sort().map((key) => {
-    const raw = source[key];
-    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-      return {
-        key,
-        value: finiteOrToken(raw.value),
-        unit: raw.unit ?? null
-      };
-    }
-    return { key, value: finiteOrToken(raw), unit: null };
-  });
-  return JSON.stringify(body);
-}
-
-function finiteOrToken(value) {
-  if (typeof value === 'number' && !Number.isFinite(value)) {
-    if (Number.isNaN(value)) {
-      return 'NaN';
-    }
-    return value > 0 ? 'Infinity' : '-Infinity';
+function canonicalize(value) {
+  if (Array.isArray(value)) {
+    return value.map(canonicalize);
   }
-  if (value === undefined) {
-    return null;
+  if (value && typeof value === 'object') {
+    const sorted = {};
+    for (const key of Object.keys(value).sort()) {
+      sorted[key] = canonicalize(value[key]);
+    }
+    return sorted;
   }
   return value;
+}
+
+/**
+ * SHA-256 of one result's identity and the normalized inputs that produced it.
+ * The digest is 64 hex characters. It is not the report-level selection fingerprint.
+ */
+export function fingerprintResult(parts) {
+  const normalizedInputs = Array.isArray(parts.normalizedInputs)
+    ? parts.normalizedInputs.map((item) => (item && typeof item === 'object' ? { ...item } : item))
+    : [];
+  normalizedInputs.sort((left, right) => String(left && left.key).localeCompare(String(right && right.key)));
+  const sourceRefs = Array.isArray(parts.sourceRefs)
+    ? parts.sourceRefs.filter((item) => typeof item === 'string').sort()
+    : [];
+  const body = canonicalize({
+    formulaId: parts.formulaId,
+    formulaVersion: parts.formulaVersion,
+    contextId: parts.contextId,
+    normalizedInputs,
+    sourceRefs
+  });
+  return createHash('sha256').update(JSON.stringify(body)).digest('hex');
 }
 
 function toInputRecord(key, raw) {
@@ -233,7 +242,13 @@ function buildResult(entry, contextId, status, diagnosticCodes, inputs) {
     limitations: [DEFERRED_LIMITATION],
     uncertainty: null,
     diagnosticCodes,
-    inputFingerprint: fingerprintInputs(source),
+    inputFingerprint: fingerprintResult({
+      formulaId: entry ? entry.formulaId : 'unknown',
+      formulaVersion: FORMULA_VERSION,
+      contextId,
+      normalizedInputs: [],
+      sourceRefs
+    }),
     dataClass: 'synthetic_demo'
   };
 }
@@ -255,12 +270,20 @@ export function inspectFormula(formulaId, inputs = {}, contextId = 'unscoped') {
   }
   const entry = BY_ID.get(formulaId);
   if (!entry) {
-    return {
+    const unknown = {
       ...buildResult(null, contextId, 'not_applicable', ['UNKNOWN_FORMULA'], source),
       formulaId: String(formulaId),
       resultId: `s2-0-unknown-${contextId}`,
       canonicalUnit: null
     };
+    unknown.inputFingerprint = fingerprintResult({
+      formulaId: unknown.formulaId,
+      formulaVersion: unknown.formulaVersion,
+      contextId: unknown.contextId,
+      normalizedInputs: unknown.inputs.normalized,
+      sourceRefs: unknown.sourceRefs
+    });
+    return unknown;
   }
   if (entry.adoption === 'not_adopted') {
     return buildResult(entry, contextId, 'not_applicable', ['FORMULA_NOT_ADOPTED'], source);

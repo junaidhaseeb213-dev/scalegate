@@ -21,11 +21,6 @@ const documents = {
 
 const resolver = new Resolver();
 
-resolver.define('getText', (req) => {
-  console.log(req);
-  return 'Hello, world!';
-});
-
 resolver.define('evaluateScaleGatePacket', (req) => {
   const payload = req && req.payload && typeof req.payload === 'object' ? req.payload : {};
   if (typeof payload.scenarioId === 'string') {

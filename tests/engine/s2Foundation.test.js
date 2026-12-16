@@ -188,11 +188,45 @@ test('S2.0 registry lists nine formulas and leaves non-mechanical formulas defer
 
   const errors = validateAgainstFile(path.join(SCHEMA_DIR, 'engine-result.schema.json'), tip);
   assert.deepEqual(errors, [], errors.join('\n'));
+  const absentComparison = {
+    status: 'missing_inputs',
+    delta: null,
+    ratio: null,
+    relativeChangePct: null,
+    ratioStatus: 'not_applicable',
+    ratioReason: null,
+    canonicalUnit: null,
+    dimension: null,
+    diagnosticCodes: [],
+    source: null,
+    target: null,
+    assumptions: []
+  };
   const report = {
     schemaVersion: '2.0.0',
     dataClass: 'synthetic_demo',
     contextId: 'PF-PROT-001',
+    engineVersion: '2.0.0',
+    inputFingerprint: 'a'.repeat(64),
+    nonAuthorityStatement: 'synthetic_demo records have no process authority.',
+    humanReviewDisposition: 'pending_human_review',
     results: [tip, power],
+    comparisons: {
+      nameplateQuotient: {
+        value: null,
+        unit: null,
+        basis: null,
+        role: 'label_ratio',
+        isWorkingVolumeComparison: false,
+        isCriterion: false
+      },
+      workingVolume: absentComparison,
+      nominalVolume: absentComparison,
+      impellerPower: absentComparison,
+      specificPower: absentComparison,
+      tipSpeed: absentComparison
+    },
+    evidenceCoverage: [],
     diagnostics: []
   };
   const reportErrors = validateAgainstFile(path.join(SCHEMA_DIR, 'evaluation-report.schema.json'), report);

@@ -10,7 +10,8 @@ import ForgeReconciler, {
   Select,
   Spinner,
   Stack,
-  Text
+  Text,
+  Toggle
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
@@ -45,12 +46,54 @@ function formatValue(result) {
   return `${result.value} ${result.canonicalUnit || ''}`.trim();
 }
 
+function sideText(side) {
+  if (!side || side.value === null || side.value === undefined) {
+    return 'absent';
+  }
+  return `${side.value} ${side.unit || ''}`.trim();
+}
+
+function familyOf(formulaId) {
+  if (formulaId === 'specific_power_input' || formulaId === 'impeller_tip_speed') {
+    return 'mechanical';
+  }
+  if (
+    formulaId === 'volumetric_mass_transfer_coefficient'
+    || formulaId === 'oxygen_transfer_rate'
+    || formulaId === 'oxygen_uptake_rate'
+    || formulaId === 'dissolved_oxygen_balance'
+  ) {
+    return 'oxygen';
+  }
+  if (
+    formulaId === 'volumetric_productivity'
+    || formulaId === 'fermentation_yield'
+    || formulaId === 'batch_variability'
+  ) {
+    return 'biological';
+  }
+  if (formulaId === 'heat_removal_comparison') {
+    return 'thermal';
+  }
+  return 'other';
+}
+
+function scaleSentence(report) {
+  const working = report && report.comparisons && report.comparisons.workingVolume;
+  const nominal = report && report.comparisons && report.comparisons.nominalVolume;
+  if (!working || !nominal) {
+    return 'Working and nominal volumes are read from the report after evaluation.';
+  }
+  return `Source working ${sideText(working.source)}, nominal ${sideText(nominal.source)}. Target working ${sideText(working.target)}, nominal ${sideText(nominal.target)}.`;
+}
+
 function Workbench() {
   const [scenario, setScenario] = useState('A');
   const [runToken, setRunToken] = useState(0);
   const [report, setReport] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showAllGaps, setShowAllGaps] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -76,7 +119,10 @@ function Workbench() {
 
   const calculated = report ? report.results.filter((item) => item.status === 'calculated' || item.status === 'calculated_with_assumptions').length : 0;
   const blocked = report ? report.results.filter((item) => item.status === 'missing_inputs' || item.status === 'incompatible_basis' || item.status === 'invalid_inputs').length : 0;
+  const notApplicable = report ? report.results.filter((item) => item.status === 'not_applicable').length : 0;
+  const total = report ? report.results.length : 0;
   const reported = report && Array.isArray(report.reportedEvidence) ? report.reportedEvidence.length : 0;
+  const nameplate = report && report.comparisons ? report.comparisons.nameplateQuotient : null;
   const comparisonRows = report && report.comparisons ? ['workingVolume', 'nominalVolume', 'impellerPower', 'specificPower', 'tipSpeed'].map((key) => {
     const row = report.comparisons[key] || {};
     return {
@@ -95,7 +141,7 @@ function Workbench() {
     <Stack space="space.200">
       <Heading as="h1">ScaleGate engineering evidence</Heading>
       <SectionMessage appearance="warning" title="synthetic_demo">
-        <Text>Pilot VES-PILOT-500L: 0.35 m³ working, 0.5 m³ nominal. Manufacturing target VES-MFG-10000L: 7.0 m³ working, 10.0 m³ nominal.</Text>
+        <Text>{scaleSentence(report)}</Text>
         <Text>{report ? report.nonAuthorityStatement : 'synthetic_demo records have no process authority.'}</Text>
       </SectionMessage>
       <Select
@@ -105,6 +151,7 @@ function Workbench() {
           const next = scenarioValue(selected);
           if (next) {
             setScenario(next);
+            setShowAllGaps(false);
           }
         }}
       />
@@ -120,16 +167,27 @@ function Workbench() {
       {report && !loading ? (
         <Stack space="space.200">
           <Heading as="h2">Evidence overview</Heading>
-          <Text>{`Calculated ${calculated}. Reported evidence slots ${reported}. Blocked ${blocked}.`}</Text>
+          <Text>{`Calculated ${calculated}. Blocked ${blocked}. Not applicable ${notApplicable}. Total ${total}.`}</Text>
+          <Text>{`Reported evidence slots ${reported}.`}</Text>
           <Text>{`Design-basis compatibility: ${report.engineeringCompatibility.status}. Human review: ${report.humanReviewDisposition}.`}</Text>
-          {report.evidenceCoverage.map((dimension) => (
-            <Box key={dimension.dimension}>
-              <Text>{`${dimension.dimension}: applicable ${dimension.applicableDenominator}, present ${dimension.counts.present_usable}, unresolved ${dimension.gaps.length}`}</Text>
-              {dimension.gaps.slice(0, 6).map((gap) => (
-                <Text key={`${dimension.dimension}-${gap.field}-${gap.evidenceId || gap.formulaId || 'gap'}`}>{`${gap.field}: ${gap.reason}`}</Text>
-              ))}
-            </Box>
-          ))}
+          {report.evidenceCoverage.some((dimension) => dimension.gaps.length > 6) ? (
+            <Toggle
+              label={showAllGaps ? 'Showing every gap' : 'Show all gaps'}
+              isChecked={showAllGaps}
+              onChange={() => setShowAllGaps((current) => !current)}
+            />
+          ) : null}
+          {report.evidenceCoverage.map((dimension) => {
+            const visibleGaps = showAllGaps ? dimension.gaps : dimension.gaps.slice(0, 6);
+            return (
+              <Box key={dimension.dimension}>
+                <Text>{`${dimension.dimension}: applicable ${dimension.applicableDenominator}, present ${dimension.counts.present_usable}, unresolved ${dimension.gaps.length}. Showing ${visibleGaps.length} of ${dimension.gaps.length}.`}</Text>
+                {visibleGaps.map((gap, index) => (
+                  <Text key={`${dimension.dimension}-${gap.field}-${gap.evidenceId || gap.formulaId || 'gap'}-${index}`}>{`${gap.field}: ${gap.reason}`}</Text>
+                ))}
+              </Box>
+            );
+          })}
           <Heading as="h2">Metric evidence</Heading>
           {report.results.map((result) => (
             <Box key={result.resultId}>
@@ -146,7 +204,7 @@ function Workbench() {
             <Text key={`${item.contextId}-${item.field}-${item.sourceRef}`}>{`${item.contextId} ${item.field}: ${item.value === null ? 'null' : item.value} ${item.unit || ''} (${item.role})`}</Text>
           ))}
           <Heading as="h2">Cross-scale comparison</Heading>
-          <Text>{`Nameplate quotient ${report.comparisons.nameplateQuotient.value} ${report.comparisons.nameplateQuotient.unit}, basis ${report.comparisons.nameplateQuotient.basis}. Label ratio, not a criterion.`}</Text>
+          <Text>{nameplate && nameplate.value !== null ? `Nameplate quotient ${nameplate.value} ${nameplate.unit || ''}, basis ${nameplate.basis}. Label ratio, not a criterion.` : 'Nameplate quotient is absent. It is a label ratio, not a criterion.'}</Text>
           <DynamicTable
             head={{
               cells: [
@@ -160,10 +218,16 @@ function Workbench() {
             rows={comparisonRows}
           />
           <Heading as="h2">Evidence and fingerprint</Heading>
+          <Text>Report SHA-256</Text>
           <Code>{report.inputFingerprint}</Code>
           <Text>{`Engine version ${report.engineVersion}.`}</Text>
-          {report.results.slice(0, 4).map((result) => (
-            <Text key={`ref-${result.resultId}`}>{`${result.formulaId} sourceRefs ${result.sourceRefs.join(', ') || 'none'}`}</Text>
+          {report.results.map((result) => (
+            <Box key={`ref-${result.resultId}`}>
+              <Text>{`${familyOf(result.formulaId)} · ${result.formulaId} · ${result.contextId}`}</Text>
+              <Text>Result SHA-256</Text>
+              <Code>{result.inputFingerprint}</Code>
+              <Text>{`sourceRefs ${result.sourceRefs.join(', ') || 'none'}`}</Text>
+            </Box>
           ))}
           {report.diagnostics.length > 0 ? report.diagnostics.map((item) => (
             <Text key={`${item.path}-${item.code}`}>{`${item.severity} ${item.code}: ${item.message}`}</Text>

@@ -6,11 +6,12 @@ import { createHash } from 'node:crypto';
 
 import { validatePacket } from '../domain/validatePacket.js';
 import { compareQuantities } from './compare.js';
-import { inspectFormula } from './registry.js';
+import { ambiguityCodes, ambiguityLimitation, resolveMeasurementList } from './measurementSelection.js';
 import { evaluateVesselMechanics } from './mechanical.js';
 import { evaluateOxygenEvidence } from './oxygen.js';
 import { evaluateBatchVariability, evaluateRunPerformance } from './performance.js';
 import { evaluateScenarioQuality } from './quality.js';
+import { fingerprintResult, inspectFormula } from './registry.js';
 import { evaluateThermalEvidence } from './thermal.js';
 
 export const ENGINE_VERSION = '2.0.0';
@@ -146,24 +147,107 @@ function selectionDiagnostics(packet, selection) {
   return diagnostics;
 }
 
-function measurementsOf(record, kind) {
-  return (record && record.measurements ? record.measurements : []).filter((item) => item.quantityKind === kind);
+function chooseMeasurement(record, kind, selection) {
+  return resolveMeasurementList(
+    record && record.measurements,
+    kind,
+    record && record.id,
+    selection.evaluationSelections
+  );
 }
 
-function chooseMeasurement(record, kind, selection) {
-  const found = measurementsOf(record, kind);
-  if (found.length === 0) {
-    return { measurement: null, ambiguous: false };
+function recordedAnalyticalMethod(run, measurement) {
+  if (run && typeof run.analyticalMethod === 'string' && run.analyticalMethod.length > 0) {
+    return run.analyticalMethod;
   }
-  if (found.length === 1) {
-    return { measurement: found[0], ambiguous: false };
+  if (measurement && typeof measurement.analyticalMethod === 'string' && measurement.analyticalMethod.length > 0) {
+    return measurement.analyticalMethod;
   }
-  const chosenId = selection.evaluationSelections[kind];
-  const chosen = found.find((item) => item.id === chosenId);
-  if (!chosen) {
-    return { measurement: null, ambiguous: true };
+  const quantity = measurement && measurement.quantity;
+  if (quantity && typeof quantity.analyticalMethod === 'string' && quantity.analyticalMethod.length > 0) {
+    return quantity.analyticalMethod;
   }
-  return { measurement: chosen, ambiguous: false };
+  return null;
+}
+
+function recordedOperatingMode(run) {
+  if (run && typeof run.runRole === 'string' && run.runRole.length > 0) {
+    return run.runRole;
+  }
+  return null;
+}
+
+function nameplateQuotientView(designBasis) {
+  const quotient = designBasis && designBasis.nominalNameplateQuotient;
+  if (!quotient || typeof quotient !== 'object' || Array.isArray(quotient)) {
+    return null;
+  }
+  if (typeof quotient.value !== 'number' || !Number.isFinite(quotient.value)) {
+    return null;
+  }
+  if (typeof quotient.unit !== 'string' || quotient.unit.length === 0) {
+    return null;
+  }
+  if (typeof quotient.basis !== 'string' || quotient.basis.length === 0) {
+    return null;
+  }
+  return {
+    value: quotient.value,
+    unit: quotient.unit,
+    basis: quotient.basis,
+    role: 'label_ratio',
+    isWorkingVolumeComparison: false,
+    isCriterion: false
+  };
+}
+
+function absentComparison(status, codes, assumption) {
+  return {
+    status,
+    delta: null,
+    ratio: null,
+    relativeChangePct: null,
+    ratioStatus: 'not_applicable',
+    ratioReason: null,
+    canonicalUnit: null,
+    dimension: null,
+    diagnosticCodes: codes,
+    source: null,
+    target: null,
+    assumptions: assumption ? [assumption] : []
+  };
+}
+
+function emptyComparisons() {
+  const row = absentComparison('missing_inputs', [], null);
+  return {
+    nameplateQuotient: {
+      value: null,
+      unit: null,
+      basis: null,
+      role: 'label_ratio',
+      isWorkingVolumeComparison: false,
+      isCriterion: false
+    },
+    workingVolume: { ...row },
+    nominalVolume: { ...row },
+    impellerPower: { ...row },
+    specificPower: { ...row },
+    tipSpeed: { ...row }
+  };
+}
+
+function stampResult(result) {
+  return {
+    ...result,
+    inputFingerprint: fingerprintResult({
+      formulaId: result.formulaId,
+      formulaVersion: result.formulaVersion,
+      contextId: result.contextId,
+      normalizedInputs: result.inputs && Array.isArray(result.inputs.normalized) ? result.inputs.normalized : [],
+      sourceRefs: Array.isArray(result.sourceRefs) ? result.sourceRefs : []
+    })
+  };
 }
 
 function quantitySnapshot(measurement) {
@@ -249,7 +333,7 @@ function emptyReport(contextId, diagnostics, fingerprint) {
     humanReviewDisposition: 'pending_human_review',
     results: [],
     reportedEvidence: [],
-    comparisons: {},
+    comparisons: emptyComparisons(),
     evidenceCoverage: [],
     engineeringCompatibility: { axis: 'engineering_compatibility', status: 'undetermined' },
     diagnostics
@@ -272,30 +356,68 @@ export function evaluatePacket(request = {}) {
   if (!packetReport.ok || selectionReport.length > 0) {
     return emptyReport(contextId, diagnostics, fingerprint);
   }
+  const nameplate = nameplateQuotientView(packet.designBasis);
+  if (!nameplate) {
+    diagnostics.push(diagnostic(
+      '$.designBasis.nominalNameplateQuotient',
+      'INVALID_NAMEPLATE_QUOTIENT',
+      'nominalNameplateQuotient needs a finite value, unit, and basis. Formulas were not run.'
+    ));
+    return emptyReport(contextId, diagnostics, fingerprint);
+  }
 
   const source = findById(packet.vessels, selection.sourceVesselId);
   const target = findById(packet.vessels, selection.targetVesselId);
-  const sourceAmbiguous = ['impeller_power', 'working_volume', 'rotational_speed', 'impeller_diameter']
-    .some((kind) => chooseMeasurement(source, kind, selection).ambiguous);
-  const targetAmbiguous = ['impeller_power', 'working_volume', 'rotational_speed', 'impeller_diameter']
-    .some((kind) => chooseMeasurement(target, kind, selection).ambiguous);
   const results = [];
-  const sourceMechanics = sourceAmbiguous ? null : evaluateVesselMechanics(source);
-  const targetMechanics = targetAmbiguous ? null : evaluateVesselMechanics(target);
-  if (sourceAmbiguous || targetAmbiguous) {
-    diagnostics.push(diagnostic('$.selection.evaluationSelections', 'AMBIGUOUS_SELECTION', 'More than one measurement matches a mechanical input. Name the measurement id. The larger value is not chosen.', 'error'));
+  const powerInputs = ['impeller_power', 'working_volume'];
+  const tipInputs = ['rotational_speed', 'impeller_diameter'];
+  const sourceMechanics = evaluateVesselMechanics(source);
+  const targetMechanics = evaluateVesselMechanics(target);
+  const ambiguousHits = (record, kinds) => kinds
+    .map((kind) => ({ kind, ...chooseMeasurement(record, kind, selection) }))
+    .filter((hit) => hit.ambiguous);
+
+  function pushAmbiguous(formulaId, recordId, hits) {
+    const candidateIds = hits.flatMap((hit) => hit.candidateIds);
+    for (const hit of hits) {
+      diagnostics.push(diagnostic(
+        `$.vessels.${recordId}.${hit.kind}`,
+        'AMBIGUOUS_SELECTION',
+        ambiguityLimitation(hit.kind, hit.candidateIds),
+        'error'
+      ));
+    }
+    results.push(blockedResult(
+      formulaId,
+      recordId,
+      'invalid_inputs',
+      ambiguityCodes(candidateIds),
+      hits.map((hit) => ambiguityLimitation(hit.kind, hit.candidateIds)),
+      fingerprint
+    ));
   }
-  for (const [vessel, mechanics, ambiguous] of [[source, sourceMechanics, sourceAmbiguous], [target, targetMechanics, targetAmbiguous]]) {
-    if (ambiguous) {
-      results.push(blockedResult('specific_power_input', vessel.id, 'invalid_inputs', ['AMBIGUOUS_SELECTION'], ['Ambiguous mechanical inputs were not evaluated.'], fingerprint));
-      results.push(blockedResult('impeller_tip_speed', vessel.id, 'invalid_inputs', ['AMBIGUOUS_SELECTION'], ['Ambiguous mechanical inputs were not evaluated.'], fingerprint));
+
+  for (const [vessel, mechanics] of [[source, sourceMechanics], [target, targetMechanics]]) {
+    const powerHits = ambiguousHits(vessel, powerInputs);
+    const tipHits = ambiguousHits(vessel, tipInputs);
+    if (powerHits.length > 0) {
+      pushAmbiguous('specific_power_input', vessel.id, powerHits);
     } else {
       results.push(mechanics.specificPower);
+    }
+    if (tipHits.length > 0) {
+      pushAmbiguous('impeller_tip_speed', vessel.id, tipHits);
+    } else {
       results.push(mechanics.tipSpeed);
     }
-    results.push(inspectFormula('volumetric_mass_transfer_coefficient', {
-      volumetric_mass_transfer_coefficient: measurementQuantity(chooseMeasurement(vessel, 'volumetric_mass_transfer_coefficient', selection).measurement)
-    }, vessel.id));
+    const kla = chooseMeasurement(vessel, 'volumetric_mass_transfer_coefficient', selection);
+    if (kla.ambiguous) {
+      pushAmbiguous('volumetric_mass_transfer_coefficient', vessel.id, [{ kind: 'volumetric_mass_transfer_coefficient', candidateIds: kla.candidateIds }]);
+    } else {
+      results.push(inspectFormula('volumetric_mass_transfer_coefficient', {
+        volumetric_mass_transfer_coefficient: measurementQuantity(kla.measurement)
+      }, vessel.id));
+    }
   }
 
   const slice = selection.manufacturingSliceId
@@ -306,22 +428,70 @@ export function evaluatePacket(request = {}) {
     [slice ? slice.id : target.id, slice ? slice.measurements : []]
   ];
   for (const [oxygenContext, measurements] of oxygenContexts) {
-    const oxygen = evaluateOxygenEvidence(measurements, oxygenContext);
-    results.push(oxygen.oxygenTransferRate);
-    results.push(oxygen.oxygenUptakeRate);
-    results.push(oxygen.dissolvedOxygenBalance);
+    const oxygen = evaluateOxygenEvidence(measurements, oxygenContext, selection.evaluationSelections);
+    for (const result of [oxygen.oxygenTransferRate, oxygen.oxygenUptakeRate, oxygen.dissolvedOxygenBalance]) {
+      if (result.diagnosticCodes.includes('AMBIGUOUS_SELECTION')) {
+        diagnostics.push(diagnostic(
+          `$.results.${result.resultId}`,
+          'AMBIGUOUS_SELECTION',
+          result.assumptions.find((line) => line.startsWith('AMBIGUOUS_SELECTION')) || 'An oxygen input has more than one measurement.',
+          'error'
+        ));
+      }
+      results.push(result);
+    }
   }
 
   const runs = selection.runIds.map((id) => findById(packet.runs, id));
   const productivityByRun = new Map();
   for (const run of runs) {
-    const performance = evaluateRunPerformance(run);
-    productivityByRun.set(run.id, performance.volumetricProductivity);
-    results.push(performance.volumetricProductivity);
+    const activity = chooseMeasurement(run, 'enzyme_activity', selection);
+    if (activity.ambiguous) {
+      diagnostics.push(diagnostic(
+        `$.runs.${run.id}.enzyme_activity`,
+        'AMBIGUOUS_SELECTION',
+        ambiguityLimitation('enzyme_activity', activity.candidateIds),
+        'error'
+      ));
+      const blocked = blockedResult('volumetric_productivity', run.id, 'invalid_inputs', ambiguityCodes(activity.candidateIds), [
+        ambiguityLimitation('enzyme_activity', activity.candidateIds)
+      ], fingerprint);
+      productivityByRun.set(run.id, blocked);
+      results.push(blocked);
+    } else {
+      const performance = evaluateRunPerformance(run);
+      productivityByRun.set(run.id, performance.volumetricProductivity);
+      results.push(performance.volumetricProductivity);
+    }
   }
   for (const run of runs) {
-    const performance = evaluateRunPerformance(run);
-    results.push(withUpstream(performance.fermentationYield, [productivityByRun.get(run.id)]));
+    const activity = chooseMeasurement(run, 'enzyme_activity', selection);
+    const substrate = chooseMeasurement(run, 'substrate_mass_concentration', selection);
+    const hits = [
+      activity.ambiguous ? { kind: 'enzyme_activity', candidateIds: activity.candidateIds } : null,
+      substrate.ambiguous ? { kind: 'substrate_mass_concentration', candidateIds: substrate.candidateIds } : null
+    ].filter(Boolean);
+    if (hits.length > 0) {
+      for (const hit of hits) {
+        diagnostics.push(diagnostic(
+          `$.runs.${run.id}.${hit.kind}`,
+          'AMBIGUOUS_SELECTION',
+          ambiguityLimitation(hit.kind, hit.candidateIds),
+          'error'
+        ));
+      }
+      results.push(blockedResult(
+        'fermentation_yield',
+        run.id,
+        'invalid_inputs',
+        ambiguityCodes(hits.flatMap((hit) => hit.candidateIds)),
+        hits.map((hit) => ambiguityLimitation(hit.kind, hit.candidateIds)),
+        fingerprint
+      ));
+    } else {
+      const performance = evaluateRunPerformance(run);
+      results.push(withUpstream(performance.fermentationYield, [productivityByRun.get(run.id)]));
+    }
   }
 
   if (!selection.cohortRunIds || selection.cohortRunIds.length === 0) {
@@ -337,34 +507,85 @@ export function evaluatePacket(request = {}) {
       ], fingerprint));
     } else {
       const lotId = [...lots][0];
-      const cohort = {
-        populationId: lotId,
-        statisticId: 'endpoint_enzyme_activity',
-        analyticalMethod: 'broth_supernatant_endpoint',
-        operatingMode: cohortRuns[0].runRole || 'comparable_pilot',
-        groupingKey: 'feedstockLotId',
-        groupingValue: lotId,
-        runs: cohortRuns.map((run) => {
-          const activity = (run.measurements || []).find((item) => item.quantityKind === 'enzyme_activity');
-          return {
-            runId: run.id,
-            value: activity && activity.quantity ? activity.quantity.value : null,
-            unit: activity && activity.quantity ? activity.quantity.unit : null,
-            assayUnit: 'U/mL',
-            analyticalMethod: 'broth_supernatant_endpoint',
-            operatingMode: run.runRole || 'comparable_pilot',
-            groupingValue: run.feedstockLotId,
-            independent: true,
-            sourceRef: activity && activity.quantity ? activity.quantity.sourceRef : null
+      const prepared = cohortRuns.map((run) => ({
+        run,
+        activity: chooseMeasurement(run, 'enzyme_activity', selection)
+      }));
+      const ambiguousActivity = prepared.filter((item) => item.activity.ambiguous);
+      if (ambiguousActivity.length > 0) {
+        const candidateIds = ambiguousActivity.flatMap((item) => item.activity.candidateIds);
+        diagnostics.push(diagnostic(
+          '$.selection.cohortRunIds',
+          'AMBIGUOUS_SELECTION',
+          ambiguityLimitation('enzyme_activity', candidateIds),
+          'error'
+        ));
+        results.push(blockedResult('batch_variability', contextId, 'invalid_inputs', ambiguityCodes(candidateIds), [
+          ambiguityLimitation('enzyme_activity', candidateIds)
+        ], fingerprint));
+      } else {
+        const methods = prepared.map((item) => recordedAnalyticalMethod(item.run, item.activity.measurement));
+        const modes = prepared.map((item) => recordedOperatingMode(item.run));
+        const missing = [];
+        if (methods.some((method) => method === null)) {
+          missing.push('MISSING_INPUT:analyticalMethod');
+        }
+        if (modes.some((mode) => mode === null)) {
+          missing.push('MISSING_INPUT:operatingMode');
+        }
+        if (missing.length > 0) {
+          results.push(blockedResult('batch_variability', contextId, 'missing_inputs', missing, [
+            'Cohort analyticalMethod and runRole are read from the run or measurement record. They are not invented.'
+          ], fingerprint));
+        } else if (new Set(methods).size !== 1) {
+          results.push(blockedResult('batch_variability', contextId, 'invalid_inputs', ['COHORT_METHOD_MISMATCH'], [
+            'Cohort runs do not share one analyticalMethod. Methods are not blended.'
+          ], fingerprint));
+        } else if (new Set(modes).size !== 1) {
+          results.push(blockedResult('batch_variability', contextId, 'invalid_inputs', ['COHORT_MODE_MISMATCH'], [
+            'Cohort runs do not share one runRole. Operating modes are not blended.'
+          ], fingerprint));
+        } else {
+          const analyticalMethod = methods[0];
+          const operatingMode = modes[0];
+          const cohort = {
+            populationId: lotId,
+            statisticId: 'endpoint_enzyme_activity',
+            analyticalMethod,
+            operatingMode,
+            groupingKey: 'feedstockLotId',
+            groupingValue: lotId,
+            runs: prepared.map((item) => {
+              const quantity = item.activity.measurement && item.activity.measurement.quantity;
+              return {
+                runId: item.run.id,
+                value: quantity ? quantity.value : null,
+                unit: quantity ? quantity.unit : null,
+                assayUnit: 'U/mL',
+                analyticalMethod,
+                operatingMode,
+                groupingValue: item.run.feedstockLotId,
+                independent: item.run.independent,
+                sourceRef: quantity ? quantity.sourceRef : null
+              };
+            })
           };
-        })
-      };
-      results.push(evaluateBatchVariability({ cohort }, contextId).result);
+          results.push(evaluateBatchVariability({ cohort }, contextId).result);
+        }
+      }
     }
   }
 
   const thermalRecord = slice || target;
-  const thermal = evaluateThermalEvidence(thermalRecord, thermalRecord.id || target.id);
+  const thermal = evaluateThermalEvidence(thermalRecord, thermalRecord.id || target.id, selection.evaluationSelections);
+  if (thermal.thermalDifference.diagnosticCodes.includes('AMBIGUOUS_SELECTION')) {
+    diagnostics.push(diagnostic(
+      `$.results.${thermal.thermalDifference.resultId}`,
+      'AMBIGUOUS_SELECTION',
+      thermal.thermalDifference.assumptions.find((line) => line.startsWith('AMBIGUOUS_SELECTION')) || 'cooling_duty has more than one measurement.',
+      'error'
+    ));
+  }
   results.push(thermal.modelDuty);
   results.push(thermal.thermalDifference);
 
@@ -385,22 +606,31 @@ export function evaluatePacket(request = {}) {
     'feedstock-lots.json': { lots: packet.lots },
     'downstream-profile.json': packet.downstream
   };
-  const quality = evaluateScenarioQuality(documents, selection.manufacturingSliceId || 'D');
-  const quotient = packet.designBasis.nominalNameplateQuotient;
+  const quality = evaluateScenarioQuality(documents, selection.manufacturingSliceId ?? null, selection.evaluationSelections);
+  const sourcePowerHits = ambiguousHits(source, powerInputs);
+  const targetPowerHits = ambiguousHits(target, powerInputs);
+  const sourceTipHits = ambiguousHits(source, tipInputs);
+  const targetTipHits = ambiguousHits(target, tipInputs);
+  function compared(kind) {
+    const left = chooseMeasurement(source, kind, selection);
+    const right = chooseMeasurement(target, kind, selection);
+    if (left.ambiguous || right.ambiguous) {
+      const ids = [...(left.ambiguous ? left.candidateIds : []), ...(right.ambiguous ? right.candidateIds : [])];
+      return absentComparison('invalid_inputs', ambiguityCodes(ids), ambiguityLimitation(kind, ids));
+    }
+    return compareQuantities(measurementQuantity(left.measurement), measurementQuantity(right.measurement));
+  }
   const comparisons = {
-    nameplateQuotient: {
-      value: quotient.value,
-      unit: quotient.unit,
-      basis: quotient.basis,
-      role: 'label_ratio',
-      isWorkingVolumeComparison: false,
-      isCriterion: false
-    },
-    workingVolume: compareQuantities(measurementQuantity(chooseMeasurement(source, 'working_volume', selection).measurement), measurementQuantity(chooseMeasurement(target, 'working_volume', selection).measurement)),
-    nominalVolume: compareQuantities(measurementQuantity(chooseMeasurement(source, 'nominal_volume', selection).measurement), measurementQuantity(chooseMeasurement(target, 'nominal_volume', selection).measurement)),
-    impellerPower: compareQuantities(measurementQuantity(chooseMeasurement(source, 'impeller_power', selection).measurement), measurementQuantity(chooseMeasurement(target, 'impeller_power', selection).measurement)),
-    specificPower: compareQuantities(descriptor(sourceMechanics && sourceMechanics.specificPower, 'specific_power_input'), descriptor(targetMechanics && targetMechanics.specificPower, 'specific_power_input')),
-    tipSpeed: compareQuantities(descriptor(sourceMechanics && sourceMechanics.tipSpeed, 'impeller_tip_speed'), descriptor(targetMechanics && targetMechanics.tipSpeed, 'impeller_tip_speed'))
+    nameplateQuotient: nameplate,
+    workingVolume: compared('working_volume'),
+    nominalVolume: compared('nominal_volume'),
+    impellerPower: compared('impeller_power'),
+    specificPower: sourcePowerHits.length > 0 || targetPowerHits.length > 0
+      ? absentComparison('invalid_inputs', ['AMBIGUOUS_SELECTION'], 'Specific power comparison waits until every consumed power input is unambiguous.')
+      : compareQuantities(descriptor(sourceMechanics.specificPower, 'specific_power_input'), descriptor(targetMechanics.specificPower, 'specific_power_input')),
+    tipSpeed: sourceTipHits.length > 0 || targetTipHits.length > 0
+      ? absentComparison('invalid_inputs', ['AMBIGUOUS_SELECTION'], 'Tip-speed comparison waits until every consumed speed and diameter input is unambiguous.')
+      : compareQuantities(descriptor(sourceMechanics.tipSpeed, 'impeller_tip_speed'), descriptor(targetMechanics.tipSpeed, 'impeller_tip_speed'))
   };
 
   return {
@@ -411,7 +641,7 @@ export function evaluatePacket(request = {}) {
     inputFingerprint: fingerprint,
     nonAuthorityStatement: NON_AUTHORITY_STATEMENT,
     humanReviewDisposition: 'pending_human_review',
-    results,
+    results: results.map(stampResult),
     reportedEvidence: [
       ...reportedFrom(source, source.id),
       ...reportedFrom(target, target.id),

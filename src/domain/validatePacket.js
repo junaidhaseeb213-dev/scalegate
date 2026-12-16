@@ -84,6 +84,23 @@ export function validatePacket(packet) {
     requireVessel(packet.designBasis.sourceVesselId, '$.designBasis.sourceVesselId');
     requireVessel(packet.designBasis.targetVesselId, '$.designBasis.targetVesselId');
   }
+  if (packet.designBasis && typeof packet.designBasis === 'object') {
+    const quotient = packet.designBasis.nominalNameplateQuotient;
+    const quotientPath = '$.designBasis.nominalNameplateQuotient';
+    if (!quotient || typeof quotient !== 'object' || Array.isArray(quotient)) {
+      push(quotientPath, 'INVALID_NAMEPLATE_QUOTIENT', 'nominalNameplateQuotient must be an object with a finite value, unit, and basis.');
+    } else {
+      if (typeof quotient.value !== 'number' || !Number.isFinite(quotient.value)) {
+        push(`${quotientPath}.value`, 'INVALID_NAMEPLATE_QUOTIENT', 'nominalNameplateQuotient.value must be a finite number.');
+      }
+      if (typeof quotient.unit !== 'string' || quotient.unit.length === 0) {
+        push(`${quotientPath}.unit`, 'INVALID_NAMEPLATE_QUOTIENT', 'nominalNameplateQuotient.unit must be a non-empty string.');
+      }
+      if (typeof quotient.basis !== 'string' || quotient.basis.length === 0) {
+        push(`${quotientPath}.basis`, 'INVALID_NAMEPLATE_QUOTIENT', 'nominalNameplateQuotient.basis must be a non-empty string.');
+      }
+    }
+  }
   if (packet.manufacturingTarget) {
     requireVessel(packet.manufacturingTarget.vesselId, '$.manufacturingTarget.vesselId');
   }

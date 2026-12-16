@@ -5,6 +5,7 @@
 
 import { compareQuantities } from './compare.js';
 import { evaluateVesselMechanics } from './mechanical.js';
+import { ambiguityLimitation, resolveMeasurementList } from './measurementSelection.js';
 import { evaluateOxygenEvidence } from './oxygen.js';
 import { evaluateRunPerformance } from './performance.js';
 import { evaluateThermalEvidence } from './thermal.js';
@@ -28,13 +29,35 @@ function item(dimension, field, formulaId, evidenceId, coverage, reason) {
   return { dimension, field, formulaId, evidenceId, coverage, reason };
 }
 
-function measurement(record, kind) {
-  return (record && record.measurements || []).find((entry) => entry.quantityKind === kind) || null;
+function describeMeasurement(record, kind, selections) {
+  const resolved = resolveMeasurementList(record && record.measurements, kind, record && record.id, selections);
+  const found = resolved.ambiguous ? null : resolved.measurement;
+  const finite = Boolean(found && found.quantity && typeof found.quantity.value === 'number' && Number.isFinite(found.quantity.value));
+  return {
+    ...resolved,
+    found,
+    finite,
+    evidenceId: resolved.ambiguous ? null : evidenceIdOf(found)
+  };
 }
 
-function finiteMeasurement(record, kind) {
-  const found = measurement(record, kind);
-  return Boolean(found && found.quantity && typeof found.quantity.value === 'number' && Number.isFinite(found.quantity.value));
+function statusCoverage(result) {
+  if (!result) {
+    return 'missing';
+  }
+  if (result.status === 'calculated' || result.status === 'calculated_with_assumptions') {
+    return 'present_usable';
+  }
+  if (result.status === 'invalid_inputs') {
+    return 'invalid';
+  }
+  if (result.status === 'incompatible_basis') {
+    return 'incompatible';
+  }
+  if (result.status === 'not_applicable') {
+    return 'not_applicable';
+  }
+  return 'missing';
 }
 
 function evidenceIdOf(found) {
@@ -160,23 +183,24 @@ function biologicalItems(view) {
   const dimension = 'biological_and_process_robustness';
   const items = [];
   for (const run of view.runs) {
-    const activity = measurement(run, 'enzyme_activity');
-    const usable = Boolean(activity && activity.quantity && activity.quantity.value !== null && activity.quantity.unit === 'U/mL');
+    const activity = describeMeasurement(run, 'enzyme_activity', view.selections);
     items.push(item(
       dimension,
       'enzyme_activity',
       null,
-      evidenceIdOf(activity),
-      usable ? 'present_usable' : 'missing',
-      usable ? 'Endpoint enzyme activity is an observation in U/mL.' : 'Endpoint enzyme activity is absent.'
+      activity.evidenceId,
+      activity.ambiguous ? 'invalid' : (activity.found && activity.found.quantity && activity.found.quantity.value !== null && activity.found.quantity.unit === 'U/mL' ? 'present_usable' : 'missing'),
+      activity.ambiguous
+        ? ambiguityLimitation('enzyme_activity', activity.candidateIds)
+        : (activity.found ? 'Endpoint enzyme activity is an observation in U/mL.' : 'Endpoint enzyme activity is absent.')
     ));
-    const performance = evaluateRunPerformance(run);
+    const performance = activity.ambiguous ? null : evaluateRunPerformance(run);
     items.push(item(
       dimension,
       'delta_t',
       'volumetric_productivity',
       run.id,
-      performance.volumetricProductivity.value === null ? 'missing' : 'present_usable',
+      performance ? statusCoverage(performance.volumetricProductivity) : 'invalid',
       'Elapsed interval is null. A productivity rate is not inferred from the endpoint.'
     ));
     items.push(item(
@@ -184,7 +208,7 @@ function biologicalItems(view) {
       'substrate_consumed',
       'fermentation_yield',
       run.id,
-      performance.fermentationYield.status === 'missing_inputs' ? 'missing' : 'invalid',
+      performance ? (performance.fermentationYield.status === 'missing_inputs' ? 'missing' : statusCoverage(performance.fermentationYield)) : 'invalid',
       'Substrate concentration is not substrate consumed. Yield stays missing.'
     ));
   }
@@ -204,109 +228,105 @@ function bioreactorItems(view) {
   const items = [];
   for (const vessel of [view.pilot, view.manufacturing]) {
     const mechanics = evaluateVesselMechanics(vessel);
+    const powerAmbiguous = ['impeller_power', 'working_volume']
+      .map((kind) => describeMeasurement(vessel, kind, view.selections))
+      .filter((entry) => entry.ambiguous);
+    const tipAmbiguous = ['rotational_speed', 'impeller_diameter']
+      .map((kind) => describeMeasurement(vessel, kind, view.selections))
+      .filter((entry) => entry.ambiguous);
     items.push(item(
       dimension,
       'specific_power_input',
       'specific_power_input',
       vessel.id,
-      mechanics.specificPower.status === 'calculated' ? 'present_usable' : 'missing',
-      'Direct P/V is a descriptor. It does not prove mixing equivalence.'
+      powerAmbiguous.length > 0 ? 'invalid' : statusCoverage(mechanics.specificPower),
+      powerAmbiguous.length > 0
+        ? powerAmbiguous.map((entry) => ambiguityLimitation(entry.kind, entry.candidateIds)).join(' ')
+        : 'Direct P/V is a descriptor. It does not prove mixing equivalence.'
     ));
     items.push(item(
       dimension,
       'impeller_tip_speed',
       'impeller_tip_speed',
       vessel.id,
-      mechanics.tipSpeed.status === 'calculated' ? 'present_usable' : 'missing',
-      'Tip speed is a kinematic descriptor.'
+      tipAmbiguous.length > 0 ? 'invalid' : statusCoverage(mechanics.tipSpeed),
+      tipAmbiguous.length > 0
+        ? tipAmbiguous.map((entry) => ambiguityLimitation(entry.kind, entry.candidateIds)).join(' ')
+        : 'Tip speed is a kinematic descriptor.'
     ));
     for (const field of ['power_number', 'fluid_density']) {
-      const found = measurement(vessel, field);
+      const found = describeMeasurement(vessel, field, view.selections);
       items.push(item(
         dimension,
         field,
         'specific_power_input',
-        evidenceIdOf(found),
-        finiteMeasurement(vessel, field) ? 'present_usable' : 'missing',
-        'The ungassed power-number correlation is missing this input. Nominal volume is not a substitute.'
+        found.evidenceId,
+        found.ambiguous ? 'invalid' : (found.finite ? 'present_usable' : 'missing'),
+        found.ambiguous
+          ? ambiguityLimitation(field, found.candidateIds)
+          : 'The ungassed power-number correlation is missing this input. Nominal volume is not a substitute.'
       ));
     }
   }
-  if (!view.slice) {
-    for (const field of [
-      'volumetric_mass_transfer_coefficient',
-      'declared_oxygen_transfer_rate',
-      'oxygen_transfer_rate',
-      'declared_oxygen_uptake_rate',
-      'oxygen_uptake_rate',
-      'dissolved_oxygen_balance',
-      'cooling_duty',
-      'overall_heat_transfer_coefficient',
-      'process_demand'
-    ]) {
-      items.push(item(
-        dimension,
-        field,
-        field === 'declared_oxygen_transfer_rate' || field === 'declared_oxygen_uptake_rate' ? null : field,
-        null,
-        'not_applicable',
-        'This scenario does not select a manufacturing evidence slice. Certificate spread is not a transfer, uptake, or cooling result.'
-      ));
-    }
-    return items;
-  }
-  const oxygenRecord = view.slice;
-  const oxygen = evaluateOxygenEvidence(oxygenRecord.measurements, oxygenRecord.id);
-  const kla = measurement(oxygenRecord, 'volumetric_mass_transfer_coefficient');
-  const reportedOtr = measurement(oxygenRecord, 'oxygen_transfer_rate');
-  const reportedOur = measurement(oxygenRecord, 'oxygen_uptake_rate');
-  const klaPresent = finiteMeasurement(oxygenRecord, 'volumetric_mass_transfer_coefficient');
-  const otrPresent = finiteMeasurement(oxygenRecord, 'oxygen_transfer_rate');
-  const ourPresent = finiteMeasurement(oxygenRecord, 'oxygen_uptake_rate');
+  // A missing slice is an empty target context. It is not scenario D, and it does not read the vessel's own oxygen rows.
+  const oxygenRecord = view.slice || {
+    id: view.manufacturing && view.manufacturing.id ? view.manufacturing.id : 'unscoped',
+    measurements: []
+  };
+  const oxygen = evaluateOxygenEvidence(oxygenRecord.measurements, oxygenRecord.id, view.selections);
+  const kla = describeMeasurement(oxygenRecord, 'volumetric_mass_transfer_coefficient', view.selections);
+  const reportedOtr = describeMeasurement(oxygenRecord, 'oxygen_transfer_rate', view.selections);
+  const reportedOur = describeMeasurement(oxygenRecord, 'oxygen_uptake_rate', view.selections);
   items.push(item(
     dimension,
     'volumetric_mass_transfer_coefficient',
     'volumetric_mass_transfer_coefficient',
-    evidenceIdOf(kla),
-    klaPresent ? 'present_usable' : 'missing',
-    klaPresent
-      ? 'Declared kLa evidence is present. The kLa formula itself is not adopted.'
-      : 'Target kLa is null. Null is not zero transfer.'
+    kla.evidenceId,
+    kla.ambiguous ? 'invalid' : (kla.finite ? 'present_usable' : 'missing'),
+    kla.ambiguous
+      ? ambiguityLimitation('volumetric_mass_transfer_coefficient', kla.candidateIds)
+      : (kla.finite
+        ? 'Declared kLa evidence is present. The kLa formula itself is not adopted.'
+        : 'Target kLa is null. Null is not zero transfer.')
   ));
   items.push(item(
     dimension,
     'declared_oxygen_transfer_rate',
     null,
-    evidenceIdOf(reportedOtr),
-    otrPresent ? 'present_usable' : 'missing',
-    otrPresent
-      ? 'Declared OTR evidence slot is visible and is not a calculated result.'
-      : 'Declared OTR is null. Null is not zero transfer.'
+    reportedOtr.evidenceId,
+    reportedOtr.ambiguous ? 'invalid' : (reportedOtr.finite ? 'present_usable' : 'missing'),
+    reportedOtr.ambiguous
+      ? ambiguityLimitation('oxygen_transfer_rate', reportedOtr.candidateIds)
+      : (reportedOtr.finite
+        ? 'Declared OTR evidence slot is visible and is not a calculated result.'
+        : 'Declared OTR is null. Null is not zero transfer.')
   ));
   items.push(item(
     dimension,
     'oxygen_transfer_rate',
     'oxygen_transfer_rate',
-    evidenceIdOf(reportedOtr),
-    oxygen.oxygenTransferRate.value === null ? 'missing' : 'present_usable',
+    reportedOtr.evidenceId,
+    statusCoverage(oxygen.oxygenTransferRate),
     'Calculated OTR needs kLa, saturation, and dissolved oxygen on one basis. A declared OTR slot is not copied into the result.'
   ));
   items.push(item(
     dimension,
     'declared_oxygen_uptake_rate',
     null,
-    evidenceIdOf(reportedOur),
-    ourPresent ? 'present_usable' : 'missing',
-    ourPresent
-      ? 'Declared OUR evidence slot is visible and is not the qO2 times biomass result.'
-      : 'Declared OUR is null. Null is not zero uptake.'
+    reportedOur.evidenceId,
+    reportedOur.ambiguous ? 'invalid' : (reportedOur.finite ? 'present_usable' : 'missing'),
+    reportedOur.ambiguous
+      ? ambiguityLimitation('oxygen_uptake_rate', reportedOur.candidateIds)
+      : (reportedOur.finite
+        ? 'Declared OUR evidence slot is visible and is not the qO2 times biomass result.'
+        : 'Declared OUR is null. Null is not zero uptake.')
   ));
   items.push(item(
     dimension,
     'oxygen_uptake_rate',
     'oxygen_uptake_rate',
-    evidenceIdOf(reportedOur),
-    oxygen.oxygenUptakeRate.value === null ? 'missing' : 'present_usable',
+    reportedOur.evidenceId,
+    statusCoverage(oxygen.oxygenUptakeRate),
     'Calculated OUR needs specific uptake and biomass on one basis. An off-gas stand-in is not that product.'
   ));
   items.push(item(
@@ -314,36 +334,38 @@ function bioreactorItems(view) {
     'dissolved_oxygen_balance',
     'dissolved_oxygen_balance',
     oxygenRecord.id,
-    oxygen.dissolvedOxygenBalance.value === null ? 'missing' : 'present_usable',
+    statusCoverage(oxygen.dissolvedOxygenBalance),
     'The dissolved-oxygen derivative needs compatible OTR and OUR plus the constant-volume assumptions.'
   ));
-  const thermalRecord = view.slice;
-  const thermal = evaluateThermalEvidence(thermalRecord, thermalRecord.id);
-  const cooling = measurement(thermalRecord, 'cooling_duty');
+  const thermal = evaluateThermalEvidence(oxygenRecord, oxygenRecord.id, view.selections);
+  const cooling = describeMeasurement(oxygenRecord, 'cooling_duty', view.selections);
+  const coolingAbsent = Boolean(cooling.found && cooling.found.quantity && cooling.found.quantity.value === null);
   items.push(item(
     dimension,
     'cooling_duty',
     'heat_removal_comparison',
-    evidenceIdOf(cooling),
-    cooling && cooling.quantity && cooling.quantity.valueKind === 'absent' ? 'missing' : (finiteMeasurement(thermalRecord, 'cooling_duty') ? 'present_usable' : 'missing'),
-    cooling && cooling.quantity && cooling.quantity.value === null
-      ? 'Cooling duty is null. Capacity is not inferred from vessel volume.'
-      : 'Declared cooling duty is documented capacity evidence. It is not the U*A*delta_T_lm result.'
+    cooling.evidenceId,
+    cooling.ambiguous ? 'invalid' : (coolingAbsent || !cooling.finite ? 'missing' : 'present_usable'),
+    cooling.ambiguous
+      ? ambiguityLimitation('cooling_duty', cooling.candidateIds)
+      : (coolingAbsent || !cooling.finite
+        ? 'Cooling duty is null. Capacity is not inferred from vessel volume.'
+        : 'Declared cooling duty is documented capacity evidence. It is not the U*A*delta_T_lm result, and vessel_duty is not rated_duty.')
   ));
   items.push(item(
     dimension,
     'overall_heat_transfer_coefficient',
     'heat_removal_comparison',
-    thermalRecord.id,
-    thermal.modelDuty.value === null ? 'missing' : 'present_usable',
+    oxygenRecord.id,
+    statusCoverage(thermal.modelDuty),
     'U, area, and a valid temperature difference are absent, so model heat duty is not calculated.'
   ));
   items.push(item(
     dimension,
     'process_demand',
     'heat_removal_comparison',
-    thermalRecord.id,
-    thermal.thermalDifference.value === null ? 'missing' : 'present_usable',
+    oxygenRecord.id,
+    statusCoverage(thermal.thermalDifference),
     'Process heat demand is absent, so the thermal difference is not a margin.'
   ));
   return items;
@@ -354,7 +376,19 @@ function feedstockItems(view) {
   const items = [];
   const observations = [];
   for (const lot of view.lots) {
-    const assay = (lot.assays || []).find((entry) => entry.quantityKind === 'substrate_mass_fraction');
+    const assays = (lot.assays || []).filter((entry) => entry && entry.quantityKind === 'substrate_mass_fraction');
+    if (assays.length > 1) {
+      items.push(item(
+        dimension,
+        'substrate_mass_fraction',
+        null,
+        null,
+        'invalid',
+        ambiguityLimitation('substrate_mass_fraction', assays.map((entry) => entry.id).filter((id) => typeof id === 'string'))
+      ));
+      continue;
+    }
+    const assay = assays[0] || null;
     const usable = Boolean(assay && typeof assay.quantity.value === 'number' && Number.isFinite(assay.quantity.value));
     items.push(item(
       dimension,
@@ -436,19 +470,23 @@ function industrialItems() {
   ));
 }
 
-function packetView(documents, scenarioId) {
+function packetView(documents, scenarioId, selections) {
   const vessels = documents['vessel-profiles.json'].vessels;
   const basis = documents['design-basis.json'];
   const manufacturing = documents['manufacturing-target.json'];
+  const slice = typeof scenarioId === 'string'
+    ? manufacturing.scenarios.find((entry) => entry.scenarioId === scenarioId) || null
+    : null;
   return {
-    scenarioId,
+    scenarioId: scenarioId ?? null,
     pilot: vessels.find((entry) => entry.id === basis.sourceVesselId),
     manufacturing: vessels.find((entry) => entry.id === basis.targetVesselId),
     runs: documents['pilot-runs.json'].runs,
-    slice: manufacturing.scenarios.find((entry) => entry.scenarioId === scenarioId) || null,
+    slice,
     lots: documents['feedstock-lots.json'].lots,
     downstream: documents['downstream-profile.json'],
-    basis
+    basis,
+    selections: selections && typeof selections === 'object' ? selections : {}
   };
 }
 
@@ -456,8 +494,8 @@ function packetView(documents, scenarioId) {
  * Coverage, compatibility, and review disposition for one scenario packet.
  * Scenario D does not turn lot-certificate spread into a pilot-outcome cause.
  */
-export function evaluateScenarioQuality(documents, scenarioId) {
-  const view = packetView(documents, scenarioId);
+export function evaluateScenarioQuality(documents, scenarioId, selections = {}) {
+  const view = packetView(documents, scenarioId ?? null, selections);
   const feedstock = feedstockItems(view);
   const dimensions = [
     rollup('biological_and_process_robustness', biologicalItems(view)),
