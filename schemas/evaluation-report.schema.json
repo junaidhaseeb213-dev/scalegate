@@ -16,10 +16,35 @@
     "schemaVersion": { "const": "2.0.0" },
     "dataClass": { "const": "synthetic_demo" },
     "contextId": { "type": "string", "minLength": 1 },
+    "engineVersion": { "const": "2.0.0" },
+    "inputFingerprint": { "type": "string", "minLength": 64 },
+    "nonAuthorityStatement": { "type": "string", "minLength": 1 },
+    "humanReviewDisposition": { "const": "pending_human_review" },
     "results": {
       "type": "array",
       "items": { "$ref": "engine-result.schema.json" }
     },
+    "reportedEvidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["contextId", "field", "value", "unit", "basis", "sourceRef", "role"],
+        "properties": {
+          "contextId": { "type": "string" },
+          "field": { "type": "string", "minLength": 1 },
+          "value": { "type": ["number", "null"] },
+          "unit": { "type": ["string", "null"] },
+          "basis": { "type": ["string", "null"] },
+          "sourceRef": { "type": ["string", "null"] },
+          "role": { "const": "reported_evidence" }
+        }
+      }
+    },
+    "comparisons": { "type": "object" },
+    "evidenceCoverage": { "type": "array" },
+    "engineeringCompatibility": { "type": "object" },
+    "feedstockSpread": { "type": ["object", "null"] },
     "diagnostics": {
       "type": "array",
       "items": {
